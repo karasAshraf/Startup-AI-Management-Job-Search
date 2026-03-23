@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Startup AI - Login</title>
+
+    <style>
+        /* ===== Reset ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        /* ===== Body ===== */
+        body {
+            height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+            background: radial-gradient(circle at top left,
+                    #1e3c72,
+                    #0f2027,
+                    #000000);
+            color: white;
+
+        }
+
+        /* ===== Navbar ===== */
+        .navbar {
+            width: 100%;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            gap: 25px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .nav-links li {
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .nav-links li:hover {
+            color: #22d3ee;
+        }
+
+        .nav-links a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .nav-buttons button {
+            margin-left: 10px;
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-login {
+            background: linear-gradient(135deg, #3b82f6, #3b82f6);
+            color: black;
+        }
+
+        .btn-signup {
+            background: black;
+            color: white;
+        }
+
+        /* ===== Center ===== */
+        .container {
+            height: calc(100vh - 70px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ===== Login Card ===== */
+        .login-card {
+            width: 100%;
+            max-width: 360px;
+            padding: 25px;
+            margin: 0 15px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        /* ===== Tabs ===== */
+        .tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 30px;
+            padding: 5px;
+            margin-bottom: 25px;
+        }
+
+        .tabs button {
+            flex: 1;
+            padding: 10px;
+            border-radius: 25px;
+            border: none;
+            background: transparent;
+            color: white;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+
+        .tabs .active {
+            background: linear-gradient(to right, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        /* ===== Title ===== */
+        h2 {
+            margin-bottom: 25px;
+        }
+
+        /* ===== Inputs ===== */
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 25px;
+            border: none;
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        /* ===== Login Button ===== */
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 30px;
+            border: none;
+            margin-top: 15px;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* ===== Forgot Password Link ===== */
+        .forgot-link {
+            text-align: right;
+            margin-top: -5px;
+            margin-bottom: 15px;
+            padding-right: 10px;
+        }
+
+        .forgot-link a {
+            color: white;
+            font-size: 13px;
+            text-decoration: none;
+            opacity: 0.6;
+            transition: 0.3s;
+        }
+
+        .forgot-link a:hover {
+            opacity: 1;
+        }
+
+        /* ===== OTP Modal ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            width: 100%;
+            max-width: 360px;
+            padding: 30px;
+            margin: 15px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .modal h3 {
+            margin-bottom: 20px;
+        }
+
+        .modal input {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 25px;
+            border: none;
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            text-align: center;
+            font-size: 24px;
+            letter-spacing: 5px;
+            margin-bottom: 20px;
+        }
+
+        .modal input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 16px;
+            letter-spacing: normal;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+
+        .close-modal:hover {
+            opacity: 1;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ===== Navbar ===== -->
+    <nav class="navbar">
+        <div class="logo">🚀 StartUp AI</div>
+
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="pricing.html">Pricing</a></li>
+            <li><a href="create-company.html">Build Company</a></li>
+            <li><a href="jobs.html">Find Jobs</a></li>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="projects.html">Projects</a></li>
+        </ul>
+
+        <div class="nav-buttons">
+            <button class="btn-login" onclick="window.location.href='login.html'">Login</button>
+            <button class="btn-signup" onclick="window.location.href='signup.html'">Sign Up</button>
+        </div>
+    </nav>
+
+    <!-- ===== Login Card ===== -->
+    <div class="container">
+        <div class="login-card">
+
+            <div class="tabs">
+                <button class="active">Login</button>
+                <button onclick="window.location.href='signup.html'">Sign Up</button>
+            </div>
+
+            <h2>Welcome Back</h2>
+
+            <form id="login-form">
+                <div class="input-group">
+                    <input type="email" id="login-email" placeholder="Email Address" required>
+                </div>
+
+                <div class="input-group">
+                    <input type="password" id="login-password" placeholder="Password" required>
+                </div>
+
+                <div class="forgot-link">
+                    <a href="forgot-password.html">Forgot Password?</a>
+                </div>
+
+                <button type="submit" class="login-btn">Login →</button>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- ===== OTP Modal ===== -->
+    <div id="otp-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <span class="close-modal"
+                onclick="document.getElementById('otp-modal').classList.add('hidden')">&times;</span>
+            <h3>Verify Your Email</h3>
+            <p style="margin-bottom: 20px; opacity: 0.8;">Enter the OTP sent to your email</p>
+            <form id="otp-form">
+                <input type="hidden" id="otp-email">
+                <input type="text" id="otp-code" placeholder="Enter OTP" maxlength="6" required>
+                <button type="submit" class="login-btn">Verify</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== Main Script ===== -->
+    <script src="script.js"></script>
+</body>
+
+</html>

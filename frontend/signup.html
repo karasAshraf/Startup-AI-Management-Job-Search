@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Startup AI - Sign Up</title>
+
+    <style>
+        /* ===== Global ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        /* ===== Body ===== */
+        body {
+            height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+            background: radial-gradient(circle at top left,
+                    #1e3c72,
+                    #0f2027,
+                    #000000);
+            color: white;
+
+        }
+
+        /* ===== Navbar ===== */
+        .navbar {
+            width: 100%;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            gap: 25px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .nav-links li {
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .nav-links li:hover {
+            color: #22d3ee;
+        }
+
+        .nav-links a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .nav-buttons button {
+            margin-left: 10px;
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-login {
+            background: black;
+            color: white;
+        }
+
+        .btn-signup {
+            background: linear-gradient(135deg, #3b82f6, #3b82f6);
+            color: black;
+        }
+
+        /* ===== Center Card ===== */
+        .container {
+            display: flex;
+            justify-content: center;
+            margin-top: 80px;
+        }
+
+        .card {
+            width: 360px;
+            padding: 30px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ===== Tabs ===== */
+        .tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 25px;
+            padding: 5px;
+            margin-bottom: 25px;
+        }
+
+        .tabs button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            color: #aaa;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+
+        .tabs .active {
+            background: linear-gradient(to right, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        /* ===== Form ===== */
+        .card h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: normal;
+        }
+
+        form input {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            border: none;
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        form input::placeholder {
+            color: #cbd5f5;
+        }
+
+        /* ===== Role Select ===== */
+        .role-select {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            border: none;
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            cursor: pointer;
+        }
+
+        .role-select option {
+            background: #1e3c72;
+            color: white;
+        }
+
+        .submit {
+            width: 100%;
+            padding: 14px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            background: linear-gradient(to right, #3b82f6, #2563eb);
+            color: white;
+            font-size: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ===== Navbar ===== -->
+    <nav class="navbar">
+        <div class="logo">🚀 StartUp AI</div>
+
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="pricing.html">Pricing</a></li>
+            <li><a href="create-company.html">Build Company</a></li>
+            <li><a href="jobs.html">Find Jobs</a></li>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="projects.html">Projects</a></li>
+        </ul>
+
+        <div class="nav-buttons">
+            <button class="btn-login" onclick="window.location.href='login.html'">Login</button>
+            <button class="btn-signup" onclick="window.location.href='signup.html'">Sign Up</button>
+        </div>
+    </nav>
+
+
+    <!-- ===== Form Card ===== -->
+    <div class="container">
+        <div class="card">
+            <div class="tabs">
+                <button>Login</button>
+                <button class="active">Sign Up</button>
+            </div>
+
+            <h2>Create Account</h2>
+
+            <form id="signup-form">
+                <input type="text" id="signup-name" placeholder="Full Name" required>
+                <input type="email" id="signup-email" placeholder="Email Address" required>
+                <input type="password" id="signup-password" placeholder="Password" required>
+                <select id="signup-role" class="role-select" required>
+                    <option value="" disabled selected>Select your role</option>
+                    <option value="user">Job Seeker</option>
+                    <option value="owner">Company Owner</option>
+                    <option value="hr">HR Manager</option>
+                </select>
+                <button type="submit" class="submit">Sign Up →</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== OTP Modal ===== -->
+    <div id="otp-modal" class="modal-overlay hidden">
+        <div class="modal" style="position: relative;">
+            <span class="close-modal" onclick="document.getElementById('otp-modal').classList.add('hidden')">&times;</span>
+            <h3>Verify Your Email</h3>
+            <p style="margin-bottom: 20px; opacity: 0.8;">Enter the OTP sent to your email</p>
+            <form id="otp-form">
+                <input type="hidden" id="otp-email">
+                <input type="text" id="otp-code" placeholder="Enter OTP" maxlength="6" required>
+                <button type="submit" class="submit">Verify</button>
+            </form>
+        </div>
+    </div>
+
+    <style>
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal {
+            width: 100%;
+            max-width: 360px;
+            padding: 30px;
+            margin: 15px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+        
+        .modal input {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 25px;
+            border: none;
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            text-align: center;
+            font-size: 18px;
+            letter-spacing: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .modal input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 16px;
+            letter-spacing: normal;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+        
+        .close-modal:hover {
+            opacity: 1;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+    </style>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

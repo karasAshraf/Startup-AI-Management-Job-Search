@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | StartUp AI</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        /* ===== Reset ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        /* ===== Body ===== */
+        body {
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+            background: radial-gradient(circle at top left,
+                    #1e3c72,
+                    #0f2027,
+                    #000000);
+            color: white;
+        }
+
+        /* ===== Navbar ===== */
+        .navbar {
+            width: 100%;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            gap: 25px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .nav-links li {
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .nav-links li:hover {
+            color: #22d3ee;
+        }
+
+        .nav-links a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .nav-buttons button {
+            margin-left: 10px;
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-login {
+            background: linear-gradient(135deg, #3b82f6, #3b82f6);
+            color: white;
+        }
+
+        .btn-signup {
+            background: black;
+            color: white;
+        }
+
+        /* ===== Page Header ===== */
+        .page-header {
+            text-align: center;
+            padding: 60px 20px 40px;
+        }
+
+        .page-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+
+        .page-header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        /* ===== Dashboard Grid ===== */
+        .dashboard-section {
+            padding: 40px 20px 80px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+        }
+
+        .dashboard-card {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .dashboard-card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: #22d3ee;
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .dash-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .dash-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .dash-item h4 {
+            margin-bottom: 8px;
+        }
+
+        .dash-item p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .page-header h1 {
+                font-size: 1.8rem;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ===== Navbar ===== -->
+    <nav class="navbar">
+        <div class="logo">🚀 StartUp AI</div>
+
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="pricing.html">Pricing</a></li>
+            <li><a href="create-company.html">Build Company</a></li>
+            <li><a href="jobs.html">Find Jobs</a></li>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="projects.html">Projects</a></li>
+        </ul>
+
+        <div class="nav-buttons" id="nav-auth-buttons">
+            <button class="btn-login" onclick="window.location.href='login.html'">Login</button>
+            <button class="btn-signup" onclick="window.location.href='signup.html'">Sign Up</button>
+        </div>
+        <div class="nav-buttons hidden" id="nav-logout-button">
+            <button class="btn-signup" onclick="handleLogout()">Logout</button>
+        </div>
+    </nav>
+
+    <!-- ===== Page Header ===== -->
+    <header class="page-header">
+        <h1>Owner Dashboard</h1>
+        <p>Manage your companies, jobs, and track applicants.</p>
+    </header>
+
+    <!-- ===== Dashboard Section ===== -->
+    <section class="dashboard-section">
+        <div class="dashboard-grid">
+            <div class="dashboard-card">
+                <h3>📊 My Companies</h3>
+                <a href="create-company.html" class="primary-btn">+ Create Company</a>
+                <div class="dash-list" id="dash-companies-list">
+                    <div class="empty-state">Loading companies...</div>
+                </div>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>💼 My Job Postings</h3>
+                <div class="dash-list" id="dash-jobs-list">
+                    <div class="empty-state">Loading jobs...</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== Main Script ===== -->
+    <script src="script.js"></script>
+    <script>
+        // Note: handleLogout and updateAuthState are now defined in script.js
+        // Dashboard-specific initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load dashboard data from API
+            if (typeof loadDashboard === 'function') {
+                loadDashboard();
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projects | StartUp AI</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        /* ===== Reset ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        /* ===== Body ===== */
+        body {
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+            background: radial-gradient(circle at top left,
+                    #1e3c72,
+                    #0f2027,
+                    #000000);
+            color: white;
+        }
+
+        /* ===== Navbar ===== */
+        .navbar {
+            width: 100%;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            gap: 25px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .nav-links li {
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .nav-links li:hover {
+            color: #22d3ee;
+        }
+
+        .nav-links a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .nav-buttons button {
+            margin-left: 10px;
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-login {
+            background: linear-gradient(135deg, #3b82f6, #3b82f6);
+            color: white;
+        }
+
+        .btn-signup {
+            background: black;
+            color: white;
+        }
+
+        /* ===== Main Content ===== */
+        .main-content {
+            padding: 40px 20px 80px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .content-card {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .content-card h1 {
+            font-size: 2rem;
+            margin-bottom: 30px;
+        }
+
+        /* ===== Form ===== */
+        .form-section {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .form-section h3 {
+            margin-bottom: 20px;
+            color: #22d3ee;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .input-group input {
+            padding: 12px 15px;
+            border-radius: 12px;
+            border: none;
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        /* ===== Table ===== */
+        .table-section h3 {
+            margin-bottom: 20px;
+            color: #22d3ee;
+        }
+
+        .styled-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .styled-table th,
+        .styled-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .styled-table th {
+            background: rgba(255, 255, 255, 0.1);
+            font-weight: 600;
+        }
+
+        .styled-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .status-pending {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+        }
+
+        .status-completed {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .status-progress {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .styled-table {
+                font-size: 0.85rem;
+            }
+
+            .styled-table th,
+            .styled-table td {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ===== Navbar ===== -->
+    <nav class="navbar">
+        <div class="logo">🚀 StartUp AI</div>
+
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="pricing.html">Pricing</a></li>
+            <li><a href="create-company.html">Build Company</a></li>
+            <li><a href="jobs.html">Find Jobs</a></li>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="projects.html">Projects</a></li>
+        </ul>
+
+        <div class="nav-buttons" id="nav-auth-buttons">
+            <button class="btn-login" onclick="window.location.href='login.html'">Login</button>
+            <button class="btn-signup" onclick="window.location.href='signup.html'">Sign Up</button>
+        </div>
+        <div class="nav-buttons hidden" id="nav-logout-button">
+            <button class="btn-signup" onclick="handleLogout()">Logout</button>
+        </div>
+    </nav>
+
+    <!-- ===== Main Content ===== -->
+    <main class="main-content">
+        <div class="content-card">
+            <h1>📋 Project Management</h1>
+
+            <!-- Assign Task Form -->
+            <div class="form-section">
+                <h3>Assign New Task</h3>
+                <form id="task-form" class="form-grid">
+                    <div class="input-group">
+                        <label>Employee Name</label>
+                        <input type="text" placeholder="John Doe">
+                    </div>
+                    <div class="input-group">
+                        <label>Employee Email</label>
+                        <input type="email" placeholder="john@example.com">
+                    </div>
+                    <div class="input-group">
+                        <label>Project Name</label>
+                        <input type="text" placeholder="Marketing Campaign">
+                    </div>
+                    <div class="input-group">
+                        <label>Task</label>
+                        <input type="text" placeholder="UI Design Update">
+                    </div>
+                    <div class="input-group">
+                        <label>Expected Duration</label>
+                        <input type="text" placeholder="3 Days">
+                    </div>
+                    <button type="submit" class="submit-btn">Assign & Send Email</button>
+                </form>
+            </div>
+
+            <!-- Tracking Table -->
+            <div class="table-section">
+                <h3>Tracking Table</h3>
+                <table class="styled-table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Task</th>
+                            <th>Project</th>
+                            <th>Duration</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tasks-table-body">
+                        <!-- Tasks will be loaded dynamically -->
+                    </tbody>
+                </table>
+                <p id="no-tasks-message" style="text-align: center; padding: 20px; opacity: 0.7; display: none;">No
+                    tasks assigned yet.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===== Main Script ===== -->
+    <script src="script.js"></script>
+    <script>
+        const API_URL = 'http://localhost:5000';
+
+        // Global logout function
+        function handleLogout() {
+            token = null;
+            localStorage.removeItem('token');
+            document.getElementById('nav-auth-buttons').classList.remove('hidden');
+            document.getElementById('nav-logout-button').classList.add('hidden');
+            showToast('Logged out successfully', 'success');
+            window.location.href = 'login.html';
+        }
+
+        // Update auth state on page load
+        function updateAuthState() {
+            const token = localStorage.getItem('token');
+            if (token) {
+                document.getElementById('nav-auth-buttons').classList.add('hidden');
+                document.getElementById('nav-logout-button').classList.remove('hidden');
+            } else {
+                document.getElementById('nav-auth-buttons').classList.remove('hidden');
+                document.getElementById('nav-logout-button').classList.add('hidden');
+            }
+        }
+
+        // Get status badge class
+        function getStatusBadgeClass(status) {
+            switch (status) {
+                case 'Completed': return 'status-completed';
+                case 'In Progress': return 'status-progress';
+                default: return 'status-pending';
+            }
+        }
+
+        // Fetch and render tasks
+        async function loadTasks() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                document.getElementById('no-tasks-message').style.display = 'block';
+                document.getElementById('no-tasks-message').textContent = 'Please login to view tasks';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/tasks`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+                const tbody = document.getElementById('tasks-table-body');
+                const noTasksMsg = document.getElementById('no-tasks-message');
+
+                if (response.ok && result.data && result.data.length > 0) {
+                    tbody.innerHTML = result.data.map(task => `
+                        <tr>
+                            <td>${task.employeeName}</td>
+                            <td>${task.taskName}</td>
+                            <td>${task.projectName}</td>
+                            <td>${task.expectedDuration}</td>
+                            <td><span class="status-badge ${getStatusBadgeClass(task.status)}">${task.status}</span></td>
+                        </tr>
+                    `).join('');
+                    noTasksMsg.style.display = 'none';
+                } else {
+                    tbody.innerHTML = '';
+                    noTasksMsg.style.display = 'block';
+                    noTasksMsg.textContent = 'No tasks assigned yet.';
+                }
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+                document.getElementById('no-tasks-message').style.display = 'block';
+                document.getElementById('no-tasks-message').textContent = 'Failed to load tasks';
+            }
+        }
+
+        // Handle form submission
+        document.getElementById('task-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const token = localStorage.getItem('token');
+            if (!token) {
+                showToast('Please login first', 'error');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const formData = {
+                employeeName: document.getElementById('employeeName').value,
+                employeeEmail: document.getElementById('employeeEmail').value,
+                taskName: document.getElementById('taskName').value,
+                projectName: document.getElementById('projectName').value,
+                expectedDuration: document.getElementById('expectedDuration').value
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/api/tasks`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showToast('Task assigned successfully!', 'success');
+                    this.reset();
+                    loadTasks();
+                } else {
+                    showToast(result.message || 'Failed to assign task', 'error');
+                }
+            } catch (error) {
+                console.error('Error creating task:', error);
+                showToast('Failed to assign task', 'error');
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateAuthState();
+            loadTasks();
+        });
+    </script>
+
+</body>
+
+</html>

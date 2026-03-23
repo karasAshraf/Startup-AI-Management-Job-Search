@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StartUp Find Job</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #0f2027;
+            background: radial-gradient(circle at top left, #1e3c72, #0f2027, #000);
+            color: #fff;
+            line-height: 1.6;
+        }
+
+        .navbar {
+            width: 100%;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            gap: 25px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .nav-links li {
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .nav-links li:hover {
+            color: #22d3ee;
+        }
+
+        .nav-links a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .nav-buttons button {
+            margin-left: 10px;
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-login {
+            background: #3b82f6;
+            color: #fff;
+        }
+
+        .btn-signup {
+            background: #000;
+            color: #fff;
+        }
+
+        .hero-section {
+            text-align: center;
+            padding: 80px 20px;
+        }
+
+        .hero-section h1 {
+            font-size: 3.2rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+        }
+
+        .hero-section>p {
+            color: #94a3b8;
+            font-size: 1.2rem;
+            margin-bottom: 40px;
+        }
+
+        .jobs-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .job-card {
+            background: #111827;
+            border: 1px solid #374151;
+            border-radius: 16px;
+            padding: 24px;
+            text-align: left;
+            transition: transform 0.2s;
+        }
+
+        .job-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .job-card .user-name {
+            color: #9ca3af;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .job-card h3 {
+            font-size: 1.4rem;
+            margin: 8px 0 16px;
+            color: #f3f4f6;
+        }
+
+        .job-card p {
+            font-size: 0.95rem;
+            color: #d1d5db;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-apply {
+            background: #22d3ee;
+            color: #000;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.3s, transform 0.2s;
+        }
+
+        .btn-apply:hover {
+            background: #06b6d4;
+            transform: scale(1.02);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: #1f2937;
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 450px;
+            width: 90%;
+            position: relative;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: none;
+            border: none;
+            color: #9ca3af;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .modal h2 {
+            color: #f3f4f6;
+            margin-bottom: 8px;
+        }
+
+        .modal .job-title {
+            color: #22d3ee;
+            font-size: 1.1rem;
+            margin-bottom: 24px;
+        }
+
+        .modal form {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal input,
+        .modal textarea {
+            background: #374151;
+            border: 1px solid #4b5563;
+            border-radius: 8px;
+            padding: 12px;
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        .modal input:focus,
+        .modal textarea:focus {
+            outline: none;
+            border-color: #22d3ee;
+        }
+
+        .modal textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .modal .btn-submit {
+            background: #22d3ee;
+            color: #000;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .modal .btn-submit:hover {
+            background: #06b6d4;
+        }
+
+        /* Success Message */
+        .success-message {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .success-message .checkmark {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .success-message h3 {
+            color: #22d3ee;
+            margin-bottom: 8px;
+        }
+
+        .success-message p {
+            color: #9ca3af;
+        }
+
+        @media (max-width: 992px) {
+            .jobs-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .hero-section h1 {
+                font-size: 2.2rem;
+            }
+
+            .jobs-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="logo">🚀 StartUp AI</div>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="pricing.html">Pricing</a></li>
+            <li><a href="create-company.html">Build Company</a></li>
+            <li><a href="jobs.html">Find Jobs</a></li>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="projects.html">Projects</a></li>
+        </ul>
+        <div class="nav-buttons" id="nav-auth-buttons">
+            <button class="btn-login" onclick="window.location.href='login.html'">Login</button>
+            <button class="btn-signup" onclick="window.location.href='signup.html'">Sign Up</button>
+        </div>
+        <div class="nav-buttons hidden" id="nav-logout-button">
+            <button class="btn-signup" onclick="handleLogout()">Logout</button>
+        </div>
+    </nav>
+
+    <main class="hero-section">
+        <h1>Explore Opportunities</h1>
+        <p>Find the perfect role in top startups.</p>
+
+        <div class="jobs-container" id="jobs-grid">
+            <div class="loader"></div>
+        </div>
+    </main>
+
+    <!-- Application Modal -->
+    <div class="modal-overlay" id="apply-modal" style="display:none;">
+        <div class="modal">
+            <button class="modal-close" onclick="document.getElementById('apply-modal').style.display='none'">&times;</button>
+            <div id="modalContent">
+                <h2>Apply for Position</h2>
+                <p class="job-title" id="modalJobTitle"></p>
+                <form id="apply-form">
+                    <input type="hidden" id="apply-job-id" value="">
+                    <textarea id="apply-note" placeholder="Why are you interested in this role?" required></textarea>
+                    <button type="submit" class="btn-submit">Submit Application</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Note: handleLogout, updateAuthState, openApplyModal, and apply form handling are now in script.js
+    </script>
+    <script src="script.js"></script>
+    <script>
+        // Note: handleLogout, updateAuthState, and openApplyModal are now defined in script.js
+    </script>
+
+</body>
+
+</html>
