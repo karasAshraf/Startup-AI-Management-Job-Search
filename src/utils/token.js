@@ -92,14 +92,14 @@ export const createLoginCredentials = async (user) => {
     
     // إنشاء توكن الوصول
     const access_token = generateToken({
-        payload: { _id: user._id, role: user.role },
+        payload: { _id: user._id, role: user.role, plan: user.plan },
         secret: signatures.access_signature,
         options: { expiresIn: Number(process.env.ACCESS_TOKEN_EXPIRES_IN), jwtid }
     });
     
     // إنشاء توكن التجديد
     const refresh_token = generateToken({
-        payload: { _id: user._id, role: user.role },
+        payload: { _id: user._id, role: user.role, plan: user.plan },
         secret: signatures.refresh_signature,
         options: { expiresIn: Number(process.env.REFRESH_TOKEN_EXPIRES_IN), jwtid }
     });

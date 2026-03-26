@@ -1,6 +1,7 @@
 
 import { JobApplicationModel } from "../../DB/model/JobApplication.js";
 import { JobModel } from "../../DB/model/Jop.Model.js";
+import { UserModel } from "../../DB/model/User.model.js";
 import { sendEmail } from "../../utils/email/sendEmail.js";
 
 const getEmailTemplate = (name, jobTitle, isAccepted) => {
@@ -95,8 +96,8 @@ export const reviewApplicationController = async (req, res, next) => {
 
     const application = await JobApplicationModel
       .findById(applicationId)
-      .populate("user", "email firstName lastName")
-      .populate("job", "title");
+      .populate("user", "email firstName lastName role employerCompany")
+      .populate("job", "title company");
 
     if (!application) {
       return res.status(404).json({ message: "Application not found" });
@@ -104,6 +105,25 @@ export const reviewApplicationController = async (req, res, next) => {
 
     application.status = decision;
     await application.save();
+
+    // Role transition logic for accepted applications
+    if (decision === "accepted") {
+      const user = await UserModel.findById(application.user._id);
+      
+      // Idempotency check: only update if user is still "user"
+      if (user.role === "user") {
+        user.role = "employee";
+        user.employerCompany = application.job.company;
+        await user.save();
+      } else if (user.role === "employee" && user.employerCompany && user.employerCompany.toString() !== application.job.company.toString()) {
+        // User already employed elsewhere - flag this
+        return res.status(409).json({ 
+          message: "User already employed at another company", 
+          data: application 
+        });
+      }
+      // If user is already employee at this company, continue without role change
+    }
 
     // 📧 Email content
     const emailSubject = decision === "accepted" ? "🎉 Application Accepted" : "❌ Regarding your Application";

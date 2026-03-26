@@ -10,4 +10,5 @@ export const ROLES = {
     ADMIN: "admin", // مدير النظام
     HR: "hr", // مسؤول الموارد البشرية
     COMPANYOWNER: "owner", // صاحب الشركة
+    EMPLOYEE: "employee", // الموظف
 };

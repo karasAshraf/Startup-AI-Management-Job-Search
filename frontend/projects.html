@@ -237,10 +237,10 @@
             <li><a href="index.html">Home</a></li>
             <li><a href="services.html">Services</a></li>
             <li><a href="pricing.html">Pricing</a></li>
-            <li><a href="create-company.html">Build Company</a></li>
-            <li><a href="jobs.html">Find Jobs</a></li>
-            <li><a href="dashboard.html">Dashboard</a></li>
-            <li><a href="projects.html">Projects</a></li>
+            <li id="nav-create-company"><a href="create-company.html">Build Company</a></li>
+            <li id="nav-jobs"><a href="jobs.html">Find Jobs</a></li>
+            <li id="nav-dashboard"><a href="dashboard.html">Dashboard</a></li>
+            <li id="nav-projects"><a href="projects.html">Projects</a></li>
         </ul>
 
         <div class="nav-buttons" id="nav-auth-buttons">
@@ -310,134 +310,7 @@
 
     <!-- ===== Main Script ===== -->
     <script src="script.js"></script>
-    <script>
-        const API_URL = 'http://localhost:5000';
-
-        // Global logout function
-        function handleLogout() {
-            token = null;
-            localStorage.removeItem('token');
-            document.getElementById('nav-auth-buttons').classList.remove('hidden');
-            document.getElementById('nav-logout-button').classList.add('hidden');
-            showToast('Logged out successfully', 'success');
-            window.location.href = 'login.html';
-        }
-
-        // Update auth state on page load
-        function updateAuthState() {
-            const token = localStorage.getItem('token');
-            if (token) {
-                document.getElementById('nav-auth-buttons').classList.add('hidden');
-                document.getElementById('nav-logout-button').classList.remove('hidden');
-            } else {
-                document.getElementById('nav-auth-buttons').classList.remove('hidden');
-                document.getElementById('nav-logout-button').classList.add('hidden');
-            }
-        }
-
-        // Get status badge class
-        function getStatusBadgeClass(status) {
-            switch (status) {
-                case 'Completed': return 'status-completed';
-                case 'In Progress': return 'status-progress';
-                default: return 'status-pending';
-            }
-        }
-
-        // Fetch and render tasks
-        async function loadTasks() {
-            const token = localStorage.getItem('token');
-            if (!token) {
-                document.getElementById('no-tasks-message').style.display = 'block';
-                document.getElementById('no-tasks-message').textContent = 'Please login to view tasks';
-                return;
-            }
-
-            try {
-                const response = await fetch(`${API_URL}/api/tasks`, {
-                    method: 'GET',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    }
-                });
-
-                const result = await response.json();
-                const tbody = document.getElementById('tasks-table-body');
-                const noTasksMsg = document.getElementById('no-tasks-message');
-
-                if (response.ok && result.data && result.data.length > 0) {
-                    tbody.innerHTML = result.data.map(task => `
-                        <tr>
-                            <td>${task.employeeName}</td>
-                            <td>${task.taskName}</td>
-                            <td>${task.projectName}</td>
-                            <td>${task.expectedDuration}</td>
-                            <td><span class="status-badge ${getStatusBadgeClass(task.status)}">${task.status}</span></td>
-                        </tr>
-                    `).join('');
-                    noTasksMsg.style.display = 'none';
-                } else {
-                    tbody.innerHTML = '';
-                    noTasksMsg.style.display = 'block';
-                    noTasksMsg.textContent = 'No tasks assigned yet.';
-                }
-            } catch (error) {
-                console.error('Error loading tasks:', error);
-                document.getElementById('no-tasks-message').style.display = 'block';
-                document.getElementById('no-tasks-message').textContent = 'Failed to load tasks';
-            }
-        }
-
-        // Handle form submission
-        document.getElementById('task-form').addEventListener('submit', async function (e) {
-            e.preventDefault();
-
-            const token = localStorage.getItem('token');
-            if (!token) {
-                showToast('Please login first', 'error');
-                window.location.href = 'login.html';
-                return;
-            }
-
-            const formData = {
-                employeeName: document.getElementById('employeeName').value,
-                employeeEmail: document.getElementById('employeeEmail').value,
-                taskName: document.getElementById('taskName').value,
-                projectName: document.getElementById('projectName').value,
-                expectedDuration: document.getElementById('expectedDuration').value
-            };
-
-            try {
-                const response = await fetch(`${API_URL}/api/tasks`, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(formData)
-                });
-
-                const result = await response.json();
-
-                if (response.ok) {
-                    showToast('Task assigned successfully!', 'success');
-                    this.reset();
-                    loadTasks();
-                } else {
-                    showToast(result.message || 'Failed to assign task', 'error');
-                }
-            } catch (error) {
-                console.error('Error creating task:', error);
-                showToast('Failed to assign task', 'error');
-            }
-        });
-
-        document.addEventListener('DOMContentLoaded', () => {
-            updateAuthState();
-            loadTasks();
-        });
-    </script>
+    <script src="script.js"></script>
 
 </body>
 

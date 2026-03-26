@@ -14,7 +14,7 @@ export const login = {
     body: z.object({
         email: generalFaild.email,
         password: generalFaild.password
-    })
+    }).optional()
 };
 
 /**
@@ -22,10 +22,12 @@ export const login = {
 // Signup validation schema
  */
 export const signup = {
-    body: login.body.extend({
+    body: z.object({
+        email: generalFaild.email,
+        password: generalFaild.password,
         username: generalFaild.username,
-        role: generalFaild.role.optional()
-    })
+        role: generalFaild.role
+    }).optional()
 };
 
 /**
@@ -33,10 +35,10 @@ export const signup = {
 // Email confirmation validation schema
  */
 export const confirmEmail = {
-    body: z.strictObject({
+    body: z.object({
         email: generalFaild.email,
         otp: generalFaild.otp
-    })
+    }).optional()
 };
 
 /**
@@ -44,9 +46,9 @@ export const confirmEmail = {
 // Google signup validation schema
  */
 export const signupWithgmail = {
-    body: z.strictObject({
+    body: z.object({
         idToken: z.string()
-    })
+    }).optional()
 };
 
 /**
@@ -56,7 +58,7 @@ export const signupWithgmail = {
 export const forgotPassword = {
     body: z.object({
         email: generalFaild.email
-    })
+    }).optional()
 };
 
 /**
@@ -68,7 +70,7 @@ export const resetPassword = {
         email: generalFaild.email,
         otp: generalFaild.otp,
         password: generalFaild.password
-    })
+    }).optional()
 };
 
 /**
@@ -78,5 +80,5 @@ export const resetPassword = {
 export const resendConfirmOtp = {
     body: z.object({
         email: generalFaild.email
-    })
+    }).optional()
 };

@@ -49,6 +49,19 @@ const TaskSchema = new Schema(
         assignedBy: {
             type: Schema.Types.ObjectId,
             ref: "User", // referencia al modelo de User
+        },
+
+        // المستخدم الذي أسندت إليه المهمة
+        assignedTo: {
+            type: Schema.Types.ObjectId,
+            ref: "User", // referencia al modelo de User
+            default: null,
+        },
+
+        // تاريخ الاستحقاق المحسوب
+        dueDate: {
+            type: Date,
+            default: null,
         }
     },
     { timestamps: true } // إضافة حقول createdAt و updatedAt تلقائيًا

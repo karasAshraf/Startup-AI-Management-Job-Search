@@ -19,6 +19,7 @@ export const RoleEnum = {
   ADMIN: "admin", // مدير النظام
   HR: "hr", // مسؤول الموارد البشرية
   OWNER: "owner", // صاحب الشركة
+  EMPLOYEE: "employee", // موظف
 };
 
 // === مخطط نموذج المستخدم (User Schema) ===
@@ -76,6 +77,19 @@ const UserSchema = new Schema(
       type: String,
       enum: Object.values(RoleEnum),
       default: RoleEnum.USER,
+    },
+    // خطة الاشتراك
+    plan: {
+      type: String,
+      enum: ["free", "pro", "enterprise"],
+      default: "free",
+    },
+
+    // الشركة التي يعمل بها الموظف
+    employerCompany: {
+      type: Schema.Types.ObjectId,
+      ref: "Company",
+      default: null,
     },
 
     // رمز التحقق من البريد الإلكتروني

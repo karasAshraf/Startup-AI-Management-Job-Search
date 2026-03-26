@@ -54,6 +54,7 @@ export const globalErrorHandeling = ((error, req, res, next) => {
     if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
         return res.status(400).json({
             err_message: "Invalid JSON format. Please check that your request body is valid JSON (e.g., uses double quotes for strings and keys).",
+            message: "Invalid JSON format. Please check that your request body is valid JSON (e.g., uses double quotes for strings and keys).", // Adding alias for frontend compatibility
             error: error.message
         });
     }
@@ -65,6 +66,7 @@ export const globalErrorHandeling = ((error, req, res, next) => {
         const issues = Object.values(error.errors).map(err => err.message);
         return res.status(400).json({
             err_message: "Validation Error",
+            message: "Validation Error", // Adding alias for frontend compatibility
             issues
         });
     }
@@ -76,6 +78,7 @@ export const globalErrorHandeling = ((error, req, res, next) => {
         const field = Object.keys(error.keyPattern || {})[0] || 'field';
         return res.status(409).json({
             err_message: `Already exists: ${field}`,
+            message: `Already exists: ${field}`, // Adding alias for frontend compatibility
             field
         });
     }
@@ -84,6 +87,7 @@ export const globalErrorHandeling = ((error, req, res, next) => {
     // General error response
     return res.status(error.statusCode || 500).json({
         err_message: error.message || "server Error",
+        message: error.message || "server Error", // Adding alias for frontend compatibility
         // إظهار تتبع المكدس في وضع التطوير فقط
         stack: process.env.MOOD === "development" ? error.stack : undefined
     });

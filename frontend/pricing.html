@@ -1,310 +1,148 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pricing | StartUp AI</title>
-    <link rel="stylesheet" href="style.css">
-
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#22d3ee',
+                        glass: 'rgba(255, 255, 255, 0.08)',
+                        'glass-border': 'rgba(255, 255, 255, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        /* ===== Reset ===== */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: "Segoe UI", sans-serif;
-        }
-
-        /* ===== Body ===== */
         body {
+            background: radial-gradient(circle at top left, #1e3c72, #0f2027, #000);
+            color: #fff;
             min-height: 100vh;
-            width: 100%;
-            overflow-x: hidden;
-            background: radial-gradient(circle at top left,
-                    #1e3c72,
-                    #0f2027,
-                    #000000);
-            color: white;
         }
-
-        /* ===== Navbar ===== */
-        .navbar {
-            width: 100%;
-            padding: 15px 20px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-        }
-
-        .logo {
-            font-size: 18px;
-            font-weight: bold;
-        }
-
-        .nav-links {
-            list-style: none;
-            display: flex;
-            gap: 25px;
-            font-size: 14px;
-            opacity: 0.8;
-        }
-
-        .nav-links li {
-            cursor: pointer;
-            transition: color 0.3s;
-        }
-
-        .nav-links li:hover {
-            color: #22d3ee;
-        }
-
-        .nav-links a {
-            color: inherit;
-            text-decoration: none;
-        }
-
-        .nav-buttons button {
-            margin-left: 10px;
-            padding: 8px 18px;
-            border-radius: 20px;
-            border: none;
-            cursor: pointer;
-        }
-
-        .btn-login {
-            background: linear-gradient(135deg, #3b82f6, #3b82f6);
-            color: white;
-        }
-
-        .btn-signup {
-            background: black;
-            color: white;
-        }
-
-        /* ===== Page Header ===== */
-        .page-header {
-            text-align: center;
-            padding: 60px 20px 40px;
-        }
-
-        .page-header h1 {
-            font-size: 2.5rem;
-            margin-bottom: 15px;
-        }
-
-        .page-header p {
-            color: #94a3b8;
-            font-size: 1.1rem;
-        }
-
-        /* ===== Pricing Grid ===== */
-        .pricing-section {
-            padding: 40px 20px 80px;
-            max-width: 1100px;
-            margin: 0 auto;
-        }
-
-        .pricing-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 24px;
-        }
-
-        .pricing-card {
+        .glass-card {
             background: rgba(255, 255, 255, 0.06);
             backdrop-filter: blur(20px);
-            border-radius: 20px;
-            padding: 30px;
             border: 1px solid rgba(255, 255, 255, 0.1);
-            text-align: center;
-            transition: transform 0.2s;
         }
-
-        .pricing-card:hover {
-            transform: translateY(-5px);
-        }
-
-        .pricing-card.featured {
+        .featured-card {
             border-color: #3b82f6;
             box-shadow: 0 0 30px rgba(59, 130, 246, 0.3);
         }
-
-        .pricing-card h3 {
-            font-size: 1.5rem;
-            margin-bottom: 15px;
-        }
-
-        .price {
-            font-size: 3rem;
-            font-weight: bold;
-            color: #22d3ee;
-            margin-bottom: 20px;
-        }
-
-        .price span {
-            font-size: 1rem;
-            color: #94a3b8;
-        }
-
-        .pricing-card ul {
-            list-style: none;
-            padding: 0;
-            margin-bottom: 30px;
-            text-align: left;
-        }
-
-        .pricing-card ul li {
-            color: #d1d5db;
-            padding: 10px 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .pricing-card ul li:last-child {
-            border-bottom: none;
-        }
-
-        .pricing-btn {
-            width: 100%;
-            padding: 14px;
-            border-radius: 30px;
-            border: none;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-block;
-        }
-
-        .pricing-btn.primary {
-            background: linear-gradient(135deg, #3b82f6, #2563eb);
-            color: white;
-        }
-
-        .pricing-btn.secondary {
-            background: rgba(255, 255, 255, 0.1);
-            color: white;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        /* ===== Responsive ===== */
-        @media (max-width: 768px) {
-            .nav-links {
-                display: none;
-            }
-
-            .page-header h1 {
-                font-size: 1.8rem;
-            }
-
-            .price {
-                font-size: 2.5rem;
-            }
-        }
     </style>
 </head>
+<body class="font-sans">
 
-<body>
-
-    <!-- ===== Navbar ===== -->
-    <nav class="navbar">
-        <div class="logo">🚀 StartUp AI</div>
-
-        <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="services.html">Services</a></li>
-            <li><a href="pricing.html">Pricing</a></li>
-            <li><a href="create-company.html">Build Company</a></li>
-            <li><a href="jobs.html">Find Jobs</a></li>
-            <li><a href="dashboard.html">Dashboard</a></li>
-            <li><a href="projects.html">Projects</a></li>
+    <!-- Navbar -->
+    <nav class="flex items-center justify-between px-8 py-4 w-full flex-wrap">
+        <div class="text-xl font-bold logo">🚀 StartUp AI</div>
+        
+        <ul class="hidden md:flex gap-8 text-sm opacity-80 nav-links">
+            <li><a href="index.html" class="hover:text-secondary transition-colors">Home</a></li>
+            <li><a href="services.html" class="hover:text-secondary transition-colors">Services</a></li>
+            <li><a href="pricing.html" class="hover:text-secondary transition-colors">Pricing</a></li>
+            <li id="nav-create-company"><a href="create-company.html" class="hover:text-secondary transition-colors">Build Company</a></li>
+            <li id="nav-jobs"><a href="jobs.html" class="hover:text-secondary transition-colors">Find Jobs</a></li>
+            <li id="nav-dashboard"><a href="dashboard.html" class="hover:text-secondary transition-colors">Dashboard</a></li>
+            <li id="nav-projects"><a href="projects.html" class="hover:text-secondary transition-colors">Projects</a></li>
         </ul>
 
-        <div class="nav-buttons" id="nav-auth-buttons">
-            <button class="btn-login" onclick="window.location.href='login.html'">Login</button>
-            <button class="btn-signup" onclick="window.location.href='signup.html'">Sign Up</button>
-        </div>
-        <div class="nav-buttons hidden" id="nav-logout-button">
-            <button class="btn-signup" onclick="handleLogout()">Logout</button>
+        <div class="flex gap-4">
+            <div id="nav-auth-buttons" class="flex gap-3">
+                <button onclick="window.location.href='login.html'" class="bg-primary text-white px-5 py-2 rounded-full text-sm hover:opacity-90 transition-opacity">Login</button>
+                <button onclick="window.location.href='signup.html'" class="bg-black text-white px-5 py-2 rounded-full text-sm hover:opacity-90 transition-opacity">Sign Up</button>
+            </div>
+            <div id="nav-logout-button" class="hidden">
+                <button onclick="handleLogout()" class="bg-black text-white px-5 py-2 rounded-full text-sm hover:opacity-90 transition-opacity">Logout</button>
+            </div>
         </div>
     </nav>
 
-    <!-- ===== Page Header ===== -->
-    <header class="page-header">
-        <h1>Flexible Pricing</h1>
-        <p>Choose the plan that fits your startup's growth stage.</p>
+    <!-- Page Header -->
+    <header class="text-center py-20 px-4">
+        <h1 class="text-5xl font-extrabold mb-4">Flexible Pricing</h1>
+        <p class="text-slate-400 text-xl max-w-2xl mx-auto">Choose the plan that fits your startup's growth stage.</p>
+        
+        <!-- Redirect Message (Hidden by default) -->
+        <div id="paywall-message" class="hidden mt-8 p-4 bg-primary/20 border border-primary/40 rounded-xl max-w-xl mx-auto text-secondary animate-pulse">
+            <i class="fa-solid fa-lock mr-2"></i>
+            <span id="upgrade-msg-text">Upgrade your plan to unlock full control and start building your startup.</span>
+        </div>
     </header>
 
-    <!-- ===== Pricing Section ===== -->
-    <section class="pricing-section">
-        <div class="pricing-grid">
-            <div class="pricing-card">
-                <h3>Free</h3>
-                <div class="price">$0<span>/mo</span></div>
-                <ul>
-                    <li>✓ 1 Company Analysis</li>
-                    <li>✓ Basic Job Posting</li>
-                    <li>✓ Community Support</li>
+    <!-- Pricing Section -->
+    <section class="max-w-6xl mx-auto px-6 pb-24">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            
+            <!-- Free Plan -->
+            <div class="glass-card rounded-3xl p-8 flex flex-col text-center transition-transform hover:-translate-y-2">
+                <h3 class="text-2xl font-bold mb-4">Free</h3>
+                <div class="text-secondary text-5xl font-bold mb-6">$0<span class="text-lg text-slate-400 font-normal">/mo</span></div>
+                <ul class="text-slate-300 text-left space-y-4 mb-10 flex-grow">
+                    <li class="border-b border-white/10 pb-2"><i class="fa-solid fa-check text-secondary mr-2"></i> Apply for jobs</li>
+                    <li class="border-b border-white/10 pb-2"><i class="fa-solid fa-check text-secondary mr-2"></i> Basic profile</li>
+                    <li><i class="fa-solid fa-check text-secondary mr-2"></i> Browsing startups</li>
                 </ul>
-                <a href="signup.html" class="pricing-btn secondary">Get Started</a>
+                <button class="w-full py-4 bg-white/10 border border-white/20 rounded-full font-bold hover:bg-white/20 transition-all">Get Started</button>
             </div>
 
-            <div class="pricing-card featured">
-                <h3>Pro</h3>
-                <div class="price">$49<span>/mo</span></div>
-                <ul>
-                    <li>✓ Unlimited Analysis</li>
-                    <li>✓ AI Priority Support</li>
-                    <li>✓ Custom Job Branding</li>
-                    <li>✓ Advanced Reports</li>
+            <!-- Pro Startup Plan -->
+            <div class="glass-card featured-card rounded-3xl p-8 flex flex-col text-center border-primary transition-transform hover:-translate-y-2 scale-105 relative z-10">
+                <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-primary px-4 py-1 rounded-full text-xs font-bold uppercase">Recommended</div>
+                <h3 class="text-2xl font-bold mb-4">Pro Startup</h3>
+                <div class="text-secondary text-5xl font-bold mb-6">$29<span class="text-lg text-slate-400 font-normal">/mo</span></div>
+                <ul class="text-slate-300 text-left space-y-4 mb-10 flex-grow">
+                    <li class="border-b border-white/10 pb-2"><i class="fa-solid fa-check text-secondary mr-2"></i> Build Company</li>
+                    <li class="border-b border-white/10 pb-2"><i class="fa-solid fa-check text-secondary mr-2"></i> Post Jobs</li>
+                    <li class="border-b border-white/10 pb-2"><i class="fa-solid fa-check text-secondary mr-2"></i> Full Dashboard Access</li>
+                    <li><i class="fa-solid fa-check text-secondary mr-2"></i> Task Management</li>
                 </ul>
-                <a href="signup.html" class="pricing-btn primary">Go Pro</a>
+                <button class="w-full py-4 bg-gradient-to-r from-primary to-blue-600 text-white rounded-full font-bold hover:opacity-90 shadow-lg shadow-primary/20 transition-all">Go Pro</button>
             </div>
 
-            <div class="pricing-card">
-                <h3>Enterprise</h3>
-                <div class="price">Custom</div>
-                <ul>
-                    <li>✓ Dedicated AI Model</li>
-                    <li>✓ Advanced Security</li>
-                    <li>✓ Custom Integrations</li>
-                    <li>✓ 24/7 Support</li>
+            <!-- Enterprise Plan -->
+            <div class="glass-card rounded-3xl p-8 flex flex-col text-center transition-transform hover:-translate-y-2">
+                <h3 class="text-2xl font-bold mb-4">Enterprise</h3>
+                <div class="text-secondary text-5xl font-bold mb-6">Custom</div>
+                <ul class="text-slate-300 text-left space-y-4 mb-10 flex-grow">
+                    <li class="border-b border-white/10 pb-2"><i class="fa-solid fa-check text-secondary mr-2"></i> Everything in Pro</li>
+                    <li class="border-b border-white/10 pb-2"><i class="fa-solid fa-check text-secondary mr-2"></i> AI Feasibility Studies</li>
+                    <li><i class="fa-solid fa-check text-secondary mr-2"></i> 24/7 Priority Support</li>
                 </ul>
-                <button class="pricing-btn secondary">Contact Sales</button>
+                <button class="w-full py-4 bg-white/10 border border-white/20 rounded-full font-bold hover:bg-white/20 transition-all">Contact Sales</button>
             </div>
+
         </div>
     </section>
 
-    <!-- ===== Main Script ===== -->
     <script src="script.js"></script>
     <script>
-        // Global logout function
-        function handleLogout() {
-            token = null;
-            localStorage.removeItem('token');
-            document.getElementById('nav-auth-buttons').classList.remove('hidden');
-            document.getElementById('nav-logout-button').classList.add('hidden');
-            showToast('Logged out successfully', 'success');
-            window.location.href = 'login.html';
-        }
-
-        // Update auth state on page load
-        function updateAuthState() {
-            const token = localStorage.getItem('token');
-            if (token) {
-                document.getElementById('nav-auth-buttons').classList.add('hidden');
-                document.getElementById('nav-logout-button').classList.remove('hidden');
-            } else {
-                document.getElementById('nav-auth-buttons').classList.remove('hidden');
-                document.getElementById('nav-logout-button').classList.add('hidden');
-            }
-        }
-
         document.addEventListener('DOMContentLoaded', () => {
-            updateAuthState();
+            // Update auth state (defined in script.js)
+            if (typeof updateAuthState === 'function') {
+                updateAuthState();
+            }
+
+            // Check for redirect message
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('upgrade')) {
+                const msgEl = document.getElementById('paywall-message');
+                const textEl = document.getElementById('upgrade-msg-text');
+                if (msgEl && textEl) {
+                    msgEl.classList.remove('hidden');
+                    if (typeof t === 'function') {
+                        textEl.textContent = t('error.upgrade_required');
+                    }
+                }
+            }
         });
     </script>
 </body>
-
 </html>

@@ -215,10 +215,10 @@
             <li><a href="index.html">Home</a></li>
             <li><a href="services.html">Services</a></li>
             <li><a href="pricing.html">Pricing</a></li>
-            <li><a href="create-company.html">Build Company</a></li>
-            <li><a href="jobs.html">Find Jobs</a></li>
-            <li><a href="dashboard.html">Dashboard</a></li>
-            <li><a href="projects.html">Projects</a></li>
+            <li id="nav-create-company"><a href="create-company.html">Build Company</a></li>
+            <li id="nav-jobs"><a href="jobs.html">Find Jobs</a></li>
+            <li id="nav-dashboard"><a href="dashboard.html">Dashboard</a></li>
+            <li id="nav-projects"><a href="projects.html">Projects</a></li>
         </ul>
 
         <div class="nav-buttons" id="nav-auth-buttons">
@@ -331,6 +331,25 @@
                 const data = await res.json();
                 
                 if (res.ok && data.company) {
+                    // Role Promotion Fix (Task 5 / Phase 1 Update)
+                    showToast('Company created! Please log in again to unlock Owner features.', 'success');
+                    
+                    // Silent Token Refresh (Phase 1 Logic - using the new /refresh-token endpoint)
+                    const refreshRes = await fetch(`${API_URL}/auth/refresh-token`, {
+                        method: 'GET',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (refreshRes.ok) {
+                        const refreshData = await refreshRes.json();
+                        const newToken = refreshData.data?.credentialsToken?.access_token || refreshData.data.credentialsToken;
+                        localStorage.setItem('token', newToken);
+                        updateAuthState(); // Update UI with new role
+                    } else {
+                        // Fallback to Logout if refresh fails (as per original Task 5 instruction)
+                        setTimeout(() => handleLogout(), 2500);
+                        return;
+                    }
+
                     // Step 2: Generate AI report
                     btn.innerText = 'Analyzing with AI...';
                     

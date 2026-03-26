@@ -219,10 +219,10 @@
             <li><a href="index.html">Home</a></li>
             <li><a href="services.html">Services</a></li>
             <li><a href="pricing.html">Pricing</a></li>
-            <li><a href="create-company.html">Build Company</a></li>
-            <li><a href="jobs.html">Find Jobs</a></li>
-            <li><a href="dashboard.html">Dashboard</a></li>
-            <li><a href="projects.html">Projects</a></li>
+            <li id="nav-create-company"><a href="create-company.html">Build Company</a></li>
+            <li id="nav-jobs"><a href="jobs.html">Find Jobs</a></li>
+            <li id="nav-dashboard"><a href="dashboard.html">Dashboard</a></li>
+            <li id="nav-projects"><a href="projects.html">Projects</a></li>
         </ul>
 
         <div class="nav-buttons" id="nav-auth-buttons">
@@ -267,35 +267,7 @@
         </div>
     </section>
 
-    <!-- ===== Main Script ===== -->
     <script src="script.js"></script>
-    <script>
-        // Global logout function
-        function handleLogout() {
-            token = null;
-            localStorage.removeItem('token');
-            document.getElementById('nav-auth-buttons').classList.remove('hidden');
-            document.getElementById('nav-logout-button').classList.add('hidden');
-            showToast('Logged out successfully', 'success');
-            window.location.href = 'login.html';
-        }
-
-        // Update auth state on page load
-        function updateAuthState() {
-            const token = localStorage.getItem('token');
-            if (token) {
-                document.getElementById('nav-auth-buttons').classList.add('hidden');
-                document.getElementById('nav-logout-button').classList.remove('hidden');
-            } else {
-                document.getElementById('nav-auth-buttons').classList.remove('hidden');
-                document.getElementById('nav-logout-button').classList.add('hidden');
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            updateAuthState();
-        });
-    </script>
 </body>
 
 </html>

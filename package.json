@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
-    "start:dev": "nodemon src/index.js"
+    "start:dev": "nodemon src/index.js",
+    "frontend": "node frontend-server.js",
+    "dev": "concurrently \"npm run start\" \"npm run frontend\""
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

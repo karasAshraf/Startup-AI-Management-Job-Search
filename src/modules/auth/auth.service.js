@@ -226,6 +226,13 @@ class Authentication {
             }
             
             // التحقق من صحة OTP
+            authLogger.info('Comparing OTPs', { 
+                provided: otp, 
+                expected: user.confirmEmailOtp,
+                providedType: typeof otp,
+                expectedType: typeof user.confirmEmailOtp
+            });
+            
             if (otp !== user.confirmEmailOtp) {
                 authLogger.warn('Email confirmation failed: OTP mismatch', { email });
                 throw new BedReqExpation("OTP not matching");
@@ -420,6 +427,24 @@ class Authentication {
 
             authLogger.success('Confirmation OTP resent', { email });
             return res.status(200).json({ message: "OTP sent to your email" });
+        };
+
+        /**
+         * تجديد التوكن
+         * يُنشئ توكنات جديدة بناءً على البيانات الحالية للمستخدم في قاعدة البيانات
+         * Refresh Token method
+         */
+        this.refreshToken = async (req, res) => {
+            authLogger.info('Token refresh attempt', { userId: req.user._id });
+            
+            // req.user is already populated by the authentication middleware
+            const credentialsToken = await createLoginCredentials(req.user);
+            
+            authLogger.success('Token refreshed successfully', { userId: req.user._id, newRole: req.user.role });
+            return res.status(200).json({
+                message: "Token refreshed successfully",
+                data: { credentialsToken }
+            });
         };
     }
 

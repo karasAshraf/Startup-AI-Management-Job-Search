@@ -240,6 +240,45 @@ body.rtl {
     font-family: 'Cairo', 'Outfit', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
 }
 
+.lang-switcher {
+    display: flex;
+    background: var(--glass-1);
+    border: 1px solid var(--stroke);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+    margin: 0 var(--space-4);
+}
+
+.lang-btn {
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: calc(var(--radius-sm) - 2px);
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+    outline: none;
+}
+
+.lang-btn:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.lang-btn.active {
+    background: var(--primary);
+    color: var(--nav-btn-text);
+    box-shadow: 0 2px 8px rgba(0, 153, 255, 0.3);
+}
+
+.lang-btn:focus-visible {
+    outline: 2px solid var(--primary-2);
+    outline-offset: 2px;
+}
+
 .hidden {
     display: none !important;
 }
