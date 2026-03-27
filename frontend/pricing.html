@@ -138,11 +138,13 @@
                 if (msgEl && textEl) {
                     msgEl.classList.remove('hidden');
                     if (typeof t === 'function') {
-                        textEl.textContent = t('error.upgrade_required');
+                        textEl.textContent = 'Upgrade required to access this feature';
                     }
                 }
             }
         });
     </script>
+
+    <!-- END OF FIXES SCRIPT (Removed in favor of startup-fix.js) -->
+
 </body>
-</html>

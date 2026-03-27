@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="auto">
 
 <head>
     <meta charset="UTF-8">
@@ -212,12 +212,7 @@
                 <input type="text" id="signup-name" placeholder="Full Name" required>
                 <input type="email" id="signup-email" placeholder="Email Address" required>
                 <input type="password" id="signup-password" placeholder="Password" required>
-                <select id="signup-role" class="role-select" required>
-                    <option value="" disabled selected>Select your role</option>
-                    <option value="user">Job Seeker</option>
-                    <option value="owner">Company Owner</option>
-                    <option value="hr">HR Manager</option>
-                </select>
+                <!-- Role is automatically assigned to 'user' -->
                 <button type="submit" class="submit">Sign Up →</button>
             </form>
         </div>
@@ -303,6 +298,5 @@
     </style>
 
     <script src="script.js"></script>
-</body>
 
-</html>
+</body>

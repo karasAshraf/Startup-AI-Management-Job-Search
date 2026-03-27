@@ -1,78 +1,75 @@
 const API_URL = 'http://localhost:5000';
 
+// Unified Safe Storage Wrapper
+const SafeStorage = (() => {
+    const _mem = window.sessionFallback || {};
+    window.sessionFallback = _mem;
+
+    function _isAvailable() {
+        try {
+            localStorage.setItem('__test__', '1');
+            localStorage.removeItem('__test__');
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+    const _useLocal = _isAvailable();
+
+    if (!_useLocal) {
+        if (window.location.protocol === 'file:') {
+            console.error('STORAGE WARNING: Running via file://. Login will not persist across pages. Use a local server (http://localhost).');
+            // Throttled alert to avoid annoyance but keep awareness
+            if (!sessionStorage.getItem('alerted_protocol')) {
+                alert('⚠️ STORAGE WARNING: Running via "file://". Session will be lost on page change. Please use a local server.');
+                sessionStorage.setItem('alerted_protocol', 'true');
+            }
+        }
+    }
+
+    return {
+        getItem: function(key) {
+            try {
+                const raw = _useLocal ? localStorage.getItem(key) : _mem[key];
+                if (!raw || raw === 'null' || raw === 'undefined') return null;
+                try { return JSON.parse(raw); } catch (e) { return raw; }
+            } catch (e) { return null; }
+        },
+        setItem: function(key, value) {
+            if (value === null || value === undefined) {
+                this.removeItem(key);
+                return;
+            }
+            const v = (typeof value === 'string') ? value : JSON.stringify(value);
+            try {
+                if (_useLocal) localStorage.setItem(key, v);
+                else _mem[key] = v;
+            } catch (e) { _mem[key] = v; }
+        },
+        removeItem: function(key) {
+            try {
+                if (_useLocal) localStorage.removeItem(key);
+                else delete _mem[key];
+            } catch (e) { delete _mem[key]; }
+        },
+        clear: function() {
+            try {
+                if (_useLocal) localStorage.clear();
+                else window.sessionFallback = {};
+            } catch (e) { window.sessionFallback = {}; }
+        }
+    };
+})();
+
+window.SafeStorage = SafeStorage;
+window.safeStorage = SafeStorage; // Alias for backward compatibility
+
 // DOM Elements
-const navBtns = document.querySelectorAll('.nav-btn');
-const sections = document.querySelectorAll('main section');
 const authTabs = document.querySelectorAll('.tab-btn');
 const authForms = document.querySelectorAll('.auth-form');
 
 // State
-let token = localStorage.getItem('token');
-let currentLang = localStorage.getItem('lang') || 'en';
-
-// Translation helper function with string interpolation
-function t(key, params = {}) {
-    const keys = key.split('.');
-    let translation = keys.reduce((obj, k) => obj?.[k], translations[currentLang]);
-    
-    if (!translation) {
-        // Fallback to English if key not found in current language
-        translation = keys.reduce((obj, k) => obj?.[k], translations['en']);
-        if (!translation) return key; // Return key if not found anywhere
-    }
-    
-    // Handle string interpolation
-    return translation.replace(/\{\{(\w+)\}\}/g, (match, param) => params[param] || match);
-}
-
-// Backend error mapping
-const backendErrorMap = {
-    "Invalid credentials": {
-        en: "Invalid email or password",
-        ar: "البريد الإلكتروني أو كلمة المرور غير صحيحة"
-    },
-    "Email already exists": {
-        en: "This email is already registered", 
-        ar: "هذا البريد الإلكتروني مسجل بالفعل"
-    },
-    "User not found": {
-        en: "Account not found",
-        ar: "الحساب غير موجود"
-    },
-    "Invalid token": {
-        en: "Session expired. Please login again.",
-        ar: "انتهت الجلسة. برجاء تسجيل الدخول مرة أخرى."
-    }
-};
-
-// Language switcher component
-function injectLanguageSwitcher() {
-    const navbar = document.querySelector('.navbar');
-    if (!navbar || navbar.querySelector('.lang-switcher')) return;
-    
-    const switcherHTML = `
-        <div class="lang-switcher">
-            <button class="lang-btn ${currentLang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
-            <button class="lang-btn ${currentLang === 'ar' ? 'active' : ''}" data-lang="ar">AR</button>
-        </div>
-    `;
-    
-    const logo = navbar.querySelector('.logo');
-    if (logo) {
-        logo.insertAdjacentHTML('afterend', switcherHTML);
-    } else {
-        navbar.insertAdjacentHTML('afterbegin', switcherHTML);
-    }
-    
-    // Add event listeners to new buttons
-    navbar.querySelectorAll('.lang-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const lang = btn.getAttribute('data-lang');
-            applyLanguage(lang);
-            refreshDynamicContent();
-        });
-    });
-}
+let token = safeStorage.getItem('token');
 
 // JWT Decoder
 function parseJwt(token) {
@@ -92,9 +89,8 @@ function parseJwt(token) {
 
 // Initialization
 document.addEventListener('DOMContentLoaded', () => {
-    injectLanguageSwitcher();
-    applyLanguage(currentLang);
     updateAuthState(); // Update navigation based on login state
+    checkPageGuard();
 
     // Debug: Check server connection
     fetch(`${API_URL}/ping`)
@@ -106,177 +102,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('nav-dashboard')?.classList.remove('hidden');
         document.getElementById('nav-projects')?.classList.remove('hidden');
     }
-
-    // Mobile Menu Toggle
-    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-    const navLinks = document.querySelector('.nav-links');
-
-    if (mobileMenuBtn && navLinks) {
-        mobileMenuBtn.addEventListener('click', () => {
-            navLinks.classList.toggle('active');
-        });
-
-        // Close menu when clicking a link
-        navLinks.querySelectorAll('.nav-btn, .primary-btn').forEach(link => {
-            link.addEventListener('click', () => {
-                navLinks.classList.remove('active');
-            });
-        });
-    }
-});
-
-// Language Switcher - Legacy support for existing lang-btn elements
-document.addEventListener('click', (e) => {
-    if (e.target.classList.contains('lang-btn') && !e.target.closest('.lang-switcher')) {
-        const lang = e.target.getAttribute('data-lang');
-        applyLanguage(lang);
-        refreshDynamicContent();
-    }
-});
-
-function applyLanguage(lang) {
-    currentLang = lang;
-    localStorage.setItem('lang', lang);
-
-    if (lang === 'ar') document.body.classList.add('rtl');
-    else document.body.classList.remove('rtl');
-
-    // Update language switcher active state
-    document.querySelectorAll('.lang-btn').forEach(btn => {
-        if (btn.getAttribute('data-lang') === lang) btn.classList.add('active');
-        else btn.classList.remove('active');
-    });
-
-    // Update elements with data attributes
-    document.querySelectorAll('[data-en]').forEach(el => {
-        el.textContent = el.getAttribute(`data-${lang}`);
-    });
-
-    document.querySelectorAll('[data-placeholder-en]').forEach(el => {
-        el.placeholder = el.getAttribute(`data-placeholder-${lang}`);
-    });
-
-    // Update navigation links
-    updateNavigation();
-    
-    // Update auth button
-    const authBtn = document.getElementById('auth-btn');
-    if (authBtn) {
-        if (token) {
-            authBtn.textContent = t('auth.logout');
-        } else {
-            authBtn.textContent = t('auth.login');
-        }
-    }
-}
-
-// Update navigation links with translations
-function updateNavigation() {
-    const navLinks = {
-        'nav-home': t('nav.home'),
-        'nav-services': t('nav.services'),
-        'nav-pricing': t('nav.pricing'),
-        'nav-create-company': t('nav.build_company'),
-        'nav-jobs': t('nav.find_jobs'),
-        'nav-dashboard': t('nav.dashboard'),
-        'nav-projects': t('nav.projects')
-    };
-    
-    Object.entries(navLinks).forEach(([id, text]) => {
-        const element = document.getElementById(id);
-        if (element) element.textContent = text;
-    });
-}
-
-// Refresh dynamic content based on current page
-function refreshDynamicContent() {
-    const path = window.location.pathname;
-    
-    if (path.includes('dashboard.html')) {
-        loadDashboard();
-    } else if (path.includes('projects.html')) {
-        loadMyTasks();
-    } else if (path.includes('jobs.html')) {
-        loadJobs();
-    } else if (path.includes('create-company.html')) {
-        // Update form labels and placeholders
-        updateFormLabels();
-    } else if (path.includes('create-job.html')) {
-        updateFormLabels();
-    }
-}
-
-// Update form labels and placeholders
-function updateFormLabels() {
-    // Update labels
-    const labelMappings = {
-        'first-name-label': t('form.first_name'),
-        'last-name-label': t('form.last_name'),
-        'email-label': t('form.email'),
-        'password-label': t('form.password'),
-        'company-name-label': t('form.company_name'),
-        'industry-label': t('form.industry'),
-        'description-label': t('form.description'),
-        'job-title-label': t('form.job_title'),
-        'location-label': t('form.location'),
-        'salary-label': t('form.salary'),
-        'skills-label': t('form.skills'),
-        'cover-letter-label': t('form.cover_letter')
-    };
-    
-    Object.entries(labelMappings).forEach(([id, text]) => {
-        const element = document.getElementById(id);
-        if (element) element.textContent = text;
-    });
-    
-    // Update placeholders
-    const placeholderMappings = {
-        'first-name': t('placeholder.first_name'),
-        'last-name': t('placeholder.last_name'),
-        'email': t('placeholder.email'),
-        'password': t('placeholder.password'),
-        'confirm-password': t('placeholder.confirm_password'),
-        'company-name': t('placeholder.company_name'),
-        'industry': t('placeholder.industry'),
-        'description': t('placeholder.description'),
-        'job-title': t('placeholder.job_title'),
-        'location': t('placeholder.location'),
-        'salary': t('placeholder.salary'),
-        'skills': t('placeholder.skills'),
-        'cover-letter': t('placeholder.cover_letter')
-    };
-    
-    Object.entries(placeholderMappings).forEach(([id, text]) => {
-        const element = document.getElementById(id);
-        if (element) element.placeholder = text;
-    });
-    
-    // Update buttons
-    const buttonMappings = {
-        'submit-btn': t('form.create_btn'),
-        'login-btn': t('auth.login'),
-        'signup-btn': t('auth.signup'),
-        'assign-btn': t('form.assign_btn'),
-        'apply-btn': t('form.apply_btn')
-    };
-    
-    Object.entries(buttonMappings).forEach(([id, text]) => {
-        const element = document.getElementById(id);
-        if (element) element.textContent = text;
-    });
-}
-
-// Navigation - Removed showSection as we now use separate pages
-// Navigation links are handled via href attributes
-
-document.addEventListener('DOMContentLoaded', () => {
-    applyLanguage(currentLang);
-
-    // Role-based Page Guard & Auth Initialization
-    checkPageGuard();
-    updateAuthState();
-
-    // Debug: Check server connection
 
     // Load page-specific content
     const path = window.location.pathname;
@@ -290,8 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!token) {
             window.location.href = 'login.html';
         } else {
-            // Check if there's a selectedCompanyId (viewing existing company report)
-            const companyId = localStorage.getItem('selectedCompanyId');
+            const companyId = safeStorage.getItem('selectedCompanyId');
             if (companyId) {
                 fetchCompanyForReport(companyId);
             }
@@ -300,14 +124,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!token) {
             window.location.href = 'login.html';
         } else {
-            // Pre-fill companyId from localStorage
-            const companyId = localStorage.getItem('selectedCompanyId');
+            const companyId = safeStorage.getItem('selectedCompanyId');
             if (companyId) {
                 document.getElementById('job-company-id').value = companyId;
-                document.getElementById('job-title').value = translations[currentLang].job_title_default;
-                document.getElementById('job-desc').value = translations[currentLang].job_desc_default;
-                // Clear the stored companyId
-                localStorage.removeItem('selectedCompanyId');
+                safeStorage.removeItem('selectedCompanyId');
             }
         }
     }
@@ -321,7 +141,6 @@ document.addEventListener('DOMContentLoaded', () => {
             navLinks.classList.toggle('active');
         });
 
-        // Close menu when clicking a link
         navLinks.querySelectorAll('.nav-btn, .primary-btn').forEach(link => {
             link.addEventListener('click', () => {
                 navLinks.classList.remove('active');
@@ -330,295 +149,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-const translations = {
-    en: {
-        // Navigation
-        nav: {
-            home: "Home",
-            services: "Services", 
-            pricing: "Pricing",
-            build_company: "Build Company",
-            find_jobs: "Find Jobs",
-            dashboard: "Dashboard",
-            projects: "Projects"
-        },
-        // Authentication
-        auth: {
-            login: "Login",
-            logout: "Logout",
-            signup: "Sign Up",
-            login_success: "Welcome back!",
-            logout_success: "Logged out successfully"
-        },
-        // Forms
-        form: {
-            first_name: "First Name",
-            last_name: "Last Name",
-            email: "Email",
-            password: "Password",
-            confirm_password: "Confirm Password",
-            phone: "Phone",
-            company_name: "Company Name",
-            industry: "Industry",
-            description: "Description",
-            job_title: "Job Title",
-            location: "Location",
-            salary: "Salary",
-            skills: "Skills",
-            cover_letter: "Cover Letter",
-            project_name: "Project Name",
-            task_name: "Task Name",
-            duration: "Expected Duration",
-            employee_name: "Employee Name",
-            assign_btn: "Assign & Send Email",
-            apply_btn: "Apply Now",
-            create_btn: "Create",
-            save_btn: "Save",
-            cancel_btn: "Cancel"
-        },
-        // Placeholders
-        placeholder: {
-            first_name: "Enter your first name",
-            last_name: "Enter your last name", 
-            email: "Enter your email",
-            password: "Enter your password",
-            confirm_password: "Confirm your password",
-            phone: "Enter your phone number",
-            company_name: "Enter company name",
-            industry: "Select industry",
-            description: "Describe your company",
-            job_title: "Enter job title",
-            location: "Job location",
-            salary: "Salary range",
-            skills: "Your skills",
-            cover_letter: "Why are you a good fit?",
-            project_name: "Project name",
-            task_name: "Task description",
-            duration: "e.g., 3 Days"
-        },
-        // Status
-        status: {
-            pending: "Pending",
-            accepted: "Accepted", 
-            rejected: "Rejected",
-            not_started: "Not Started",
-            in_progress: "In Progress",
-            completed: "Completed"
-        },
-        // Messages
-        msg: {
-            reset_code_sent: "Reset code sent to your email",
-            password_reset_success: "Password reset successful!",
-            applied_success: "Application Sent!",
-            verify_success: "Email verified! You can now login.",
-            verification_failed: "Please verify your email",
-            please_verify_email: "Please verify your email to login",
-            email_not_verified: "Email not verified. A new OTP has been sent to your email.",
-            job_publish_success: "Job Published Successfully!",
-            company_launch_success: "Company Launched!",
-            analysis_complete: "Analysis Complete",
-            account_created: "Account created! Please check your email for OTP.",
-            login_required: "Please login first",
-            task_updated: "Task updated successfully",
-            task_assigned: "Task assigned and email sent!"
-        },
-        // Errors
-        error: {
-            server_error: "Server error",
-            connection_error: "Connection Error: AI Service Unavailable",
-            signup_failed: "Signup failed",
-            verification_failed: "Verification failed",
-            failed_to_load_jobs: "Failed to load jobs.",
-            application_failed: "Application failed",
-            invalid_credentials: "Invalid email or password",
-            email_exists: "This email is already registered",
-            upgrade_required: "Upgrade your plan to unlock full control and start building your startup."
-        },
-        // Content
-        content: {
-            no_companies: "No companies found.",
-            no_jobs: "No jobs found.",
-            no_applicants: "No applicants yet.",
-            no_tasks: "No tasks assigned yet.",
-            no_jobs_available: "No jobs available yet. Be the first to hire!",
-            login_to_apply: "Please login to apply",
-            applicants_for: "Applicants for {{jobTitle}}",
-            capital_info: "{{capital}} Capital",
-            location_salary: "{{location}} • {{salary}}",
-            duration_info: "Duration: {{duration}}",
-            note: "Cover Letter"
-        },
-        // Defaults
-        defaults: {
-            startup: "Startup",
-            industry: "Technology", 
-            company_desc: "A new innovative startup project.",
-            strategic_analysis: "Strategic Analysis",
-            job_title: "Operations Manager",
-            job_desc: "Seeking a professional to manage daily operations as suggested in the AI report.",
-            remote: "Remote",
-            competitive_salary: "Competitive"
-        },
-        // UI Elements
-        ui: {
-            report: "Report",
-            delete: "Delete", 
-            applicants: "Applicants",
-            view: "View",
-            edit: "Edit",
-            accept: "Accept",
-            reject: "Reject",
-            username: "Candidate Name"
-        }
-    },
-    ar: {
-        // Navigation
-        nav: {
-            home: "الرئيسية",
-            services: "الخدمات",
-            pricing: "الأسعار", 
-            build_company: "إنشاء شركة",
-            find_jobs: "البحث عن وظائف",
-            dashboard: "لوحة التحكم",
-            projects: "المشاريع"
-        },
-        // Authentication
-        auth: {
-            login: "تسجيل الدخول",
-            logout: "خروج",
-            signup: "إنشاء حساب",
-            login_success: "مرحباً بعودتك!",
-            logout_success: "تم تسجيل الخروج بنجاح"
-        },
-        // Forms
-        form: {
-            first_name: "الاسم الأول",
-            last_name: "الاسم الأخير",
-            email: "البريد الإلكتروني",
-            password: "كلمة المرور",
-            confirm_password: "تأكيد كلمة المرور",
-            phone: "رقم الهاتف",
-            company_name: "اسم الشركة",
-            industry: "المجال",
-            description: "الوصف",
-            job_title: "المسمى الوظيفي",
-            location: "الموقع",
-            salary: "الراتب",
-            skills: "المهارات",
-            cover_letter: "رسالة التقديم",
-            project_name: "اسم المشروع",
-            task_name: "وصف المهمة",
-            duration: "المدة المتوقعة",
-            employee_name: "اسم الموظف",
-            assign_btn: "إسناد وإرسال الإيميل",
-            apply_btn: "قدم الآن",
-            create_btn: "إنشاء",
-            save_btn: "حفظ",
-            cancel_btn: "إلغاء"
-        },
-        // Placeholders
-        placeholder: {
-            first_name: "أدخل اسمك الأول",
-            last_name: "أدخل اسمك الأخير",
-            email: "أدخل بريدك الإلكتروني",
-            password: "أدخل كلمة المرور",
-            confirm_password: "أكد كلمة المرور",
-            phone: "أدخل رقم هاتفك",
-            company_name: "اسم الشركة",
-            industry: "اختر المجال",
-            description: "صف شركتك",
-            job_title: "المسمى الوظيفي",
-            location: "موقع الوظيفة",
-            salary: "نطاق الراتب",
-            skills: "مهاراتك",
-            cover_letter: "لماذا أنت مناسب لهذه الوظيفة؟",
-            project_name: "اسم المشروع",
-            task_name: "وصف المهمة",
-            duration: "مثال: 3 أيام"
-        },
-        // Status
-        status: {
-            pending: "قيد الانتظار",
-            accepted: "مقبول",
-            rejected: "مرفوض", 
-            not_started: "لم يبدأ",
-            in_progress: "قيد التنفيذ",
-            completed: "مكتمل"
-        },
-        // Messages
-        msg: {
-            reset_code_sent: "تم إرسال رمز إعادة التعيين",
-            password_reset_success: "تم إعادة تعيين كلمة المرور بنجاح",
-            applied_success: "تم إرسال الطلب بنجاح!",
-            verify_success: "تم تفعيل الحساب! يمكنك الدخول الآن.",
-            verification_failed: "برجاء تفعيل حسابك",
-            please_verify_email: "برجاء تفعيل حسابك لتسجيل الدخول",
-            email_not_verified: "لم يتم تفعيل البريد الإلكتروني. تم إرسال رمز جديد إلى بريدك الإلكتروني.",
-            job_publish_success: "تم نشر الوظيفة بنجاح!",
-            company_launch_success: "تم إطلاق الشركة بنجاح!",
-            analysis_complete: "اكتمل التحليل الذكي",
-            account_created: "تم إنشاء الحساب! برجاء مراجعة بريدك الإلكتروني",
-            login_required: "برجاء تسجيل الدخول أولاً",
-            task_updated: "تم تحديث المهمة بنجاح",
-            task_assigned: "تم إسناد المهمة وإرسال الإيميل!"
-        },
-        // Errors
-        error: {
-            server_error: "خطأ في السيرفر",
-            connection_error: "عفواً: خدمة الذكاء الاصطناعي غير متاحة حالياً",
-            signup_failed: "فشل إنشاء الحساب",
-            verification_failed: "فشل تفعيل الحساب",
-            failed_to_load_jobs: "فشل تحميل الوظائف.",
-            application_failed: "فشل إرسال الطلب",
-            invalid_credentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
-            email_exists: "هذا البريد الإلكتروني مسجل بالفعل",
-            upgrade_required: "قم بترقية خطتك للحصول على التحكم الكامل والبدء في بناء شركتك الناشئة."
-        },
-        // Content
-        content: {
-            no_companies: "لا توجد شركات حتى الآن",
-            no_jobs: "لا توجد وظائف حتى الآن", 
-            no_applicants: "لا يوجد متقدمين حتى الآن",
-            no_tasks: "لا توجد مهام معينة حتى الآن",
-            no_jobs_available: "لا توجد وظائف متاحة حالياً. كن أول من يوظف!",
-            login_to_apply: "برجاء تسجيل الدخول للتقديم",
-            applicants_for: "المتقدمين لوظيفة {{jobTitle}}",
-            capital_info: "رأس المال: {{capital}}",
-            location_salary: "{{location}} • {{salary}}",
-            duration_info: "المدة: {{duration}}",
-            note: "رسالة التقديم"
-        },
-        // Defaults
-        defaults: {
-            startup: "شركة ناشئة",
-            industry: "برمجيات",
-            company_desc: "مشروع شركة ناشئة مبتكر.",
-            strategic_analysis: "التحليل الاستراتيجي", 
-            job_title: "مدير عمليات",
-            job_desc: "مطلوب محترف لإدارة العمليات اليومية كما هو مقترح في التقرير.",
-            remote: "عن بعد",
-            competitive_salary: "راتب تنافسي"
-        },
-        // UI Elements
-        ui: {
-            report: "تقرير",
-            delete: "حذف",
-            applicants: "المتقدمين",
-            view: "عرض",
-            edit: "تعديل", 
-            accept: "قبول",
-            reject: "رفض",
-            username: "اسم المتقدم"
-        }
-    }
-};
-
 document.getElementById('auth-btn')?.addEventListener('click', () => {
     if (token) {
         // Logout
         token = null;
-        localStorage.removeItem('token');
-        showToast(t('auth.logout_success'), 'success');
+        safeStorage.removeItem('token');
+        showToast('Logged out successfully', 'success');
         window.location.href = 'index.html';
     } else {
         window.location.href = 'login.html';
@@ -646,24 +182,27 @@ function showSection(id) {
 // Global logout function
 function handleLogout() {
     token = null;
-    localStorage.removeItem('token');
+    SafeStorage.removeItem('token');
     document.getElementById('nav-auth-buttons')?.classList.remove('hidden');
     document.getElementById('nav-logout-button')?.classList.add('hidden');
-    showToast(translations[currentLang]?.logout_success || 'Logged out successfully', 'success');
+    showToast('Logged out successfully', 'success');
     window.location.href = 'login.html';
 }
 
 // Update auth state on page load
 function updateAuthState() {
-    const storedToken = localStorage.getItem('token');
+    const storedToken = safeStorage.getItem('token');
     const authButtons = document.getElementById('nav-auth-buttons');
     const logoutButton = document.getElementById('nav-logout-button');
+    const navLinksList = document.querySelector('.nav-links');
     
     // Auth-only links
-    const dashboardLink = document.getElementById('nav-dashboard');
-    const projectsLink = document.getElementById('nav-projects');
-    const createCompanyLink = document.getElementById('nav-create-company'); // Assuming this ID exists or should be added
-    
+    let dashboardLink = document.getElementById('nav-dashboard');
+    let projectsLink = document.getElementById('nav-projects');
+    let createCompanyLink = document.getElementById('nav-create-company');
+    let postJobLink = document.getElementById('nav-post-job');
+    let postJobHeroBtn = document.getElementById('post-job-hero-btn');
+
     if (storedToken) {
         token = storedToken;
         const user = parseJwt(token);
@@ -672,45 +211,79 @@ function updateAuthState() {
         authButtons?.classList.add('hidden');
         logoutButton?.classList.remove('hidden');
 
-        // RBAC UI Separation
-        if (role === 'user' && user.plan === 'free') {
-            // Show them but they will be intercepted by checkPageGuard
-            dashboardLink?.classList.remove('hidden');
-            createCompanyLink?.classList.remove('hidden');
-            projectsLink?.classList.remove('hidden');
-        } else {
-            dashboardLink?.classList.remove('hidden');
-            createCompanyLink?.classList.remove('hidden');
-            projectsLink?.classList.remove('hidden');
+        // Dynamic Injection of "Post a Job" if missing from HTML
+        if (!postJobLink && navLinksList) {
+            // Try to find insertion point after "Find Jobs"
+            let findJobsNode = document.getElementById('nav-jobs');
+            if (!findJobsNode) {
+                const allLinks = navLinksList.querySelectorAll('a');
+                for (const a of allLinks) {
+                    if (a.textContent.trim().toLowerCase() === 'find jobs') {
+                        findJobsNode = a.parentElement;
+                        break;
+                    }
+                }
+            }
+
+            const li = document.createElement('li');
+            li.id = 'nav-post-job';
+            li.innerHTML = '<a href="create-job.html">Post a Job</a>';
+            
+            if (findJobsNode && findJobsNode.nextElementSibling) {
+                navLinksList.insertBefore(li, findJobsNode.nextElementSibling);
+            } else {
+                navLinksList.appendChild(li);
+            }
+            postJobLink = li;
         }
+
+        // Show protected links
+        dashboardLink?.classList.remove('hidden');
+        createCompanyLink?.classList.remove('hidden');
+        projectsLink?.classList.remove('hidden');
+        postJobLink?.classList.remove('hidden');
+        postJobHeroBtn?.classList.remove('hidden');
     } else {
         token = null;
         authButtons?.classList.remove('hidden');
         logoutButton?.classList.add('hidden');
+        
+        // Hide protected links
         dashboardLink?.classList.add('hidden');
         projectsLink?.classList.add('hidden');
+        createCompanyLink?.classList.add('hidden');
+        postJobLink?.classList.add('hidden');
+        postJobHeroBtn?.classList.add('hidden');
     }
 }
 
 // Page Guard
 function checkPageGuard() {
-    const protectedPages = ['dashboard.html', 'create-company.html', 'projects.html', 'create-job.html'];
+    // All these pages require LOGIN
+    const authRequiredPages = ['dashboard.html', 'create-company.html', 'projects.html', 'create-job.html'];
+    // These pages require PRO PLAN
+    const proPlanRequiredPages = ['dashboard.html', 'projects.html', 'create-job.html'];
+    
     const currentPage = window.location.pathname.split('/').pop();
     
-    if (protectedPages.includes(currentPage)) {
-        const storedToken = localStorage.getItem('token');
+    if (authRequiredPages.includes(currentPage)) {
+        const storedToken = safeStorage.getItem('token');
         if (!storedToken) {
+            console.warn('[Guard] No token found. Redirecting to login.');
             window.location.href = 'login.html';
             return;
         }
 
         const user = parseJwt(storedToken);
-        const role = user?.role;
         const plan = user?.plan || 'free';
+        const role = user?.role;
 
-        // Paywall Logic: Only Pro/Enterprise can access these pages
-        if (plan === 'free' && role !== 'admin') {
-            window.location.href = 'pricing.html?upgrade=true';
+        // Plan Check for specific pages
+        if (proPlanRequiredPages.includes(currentPage)) {
+            if (plan === 'free' && role !== 'admin') {
+                console.warn('[Guard] Pro plan required. Redirecting to pricing.');
+                window.location.href = 'pricing.html?upgrade=true';
+            }
         }
     }
 }
@@ -808,14 +381,14 @@ async function loadMyCompanies() {
                 `;
             });
         } else {
-            list.innerHTML = `<div class="empty-state"><p>${translations[currentLang].no_companies}</p><a href="create-company.html" class="primary-btn" style="margin-top:1rem;">+ Create Your First Company</a></div>`;
+            list.innerHTML = `<div class="empty-state"><p>${'No companies found'}</p><a href="create-company.html" class="primary-btn" style="margin-top:1rem;">+ Create Your First Company</a></div>`;
         }
-    } catch (err) { list.innerHTML = `<div class="empty-state">${translations[currentLang].server_error}</div>`; }
+    } catch (err) { list.innerHTML = `<div class="empty-state">${'Server error'}</div>`; }
 }
 
 // View company report - redirect to create-company page
 window.viewCompanyReport = (companyId) => {
-    localStorage.setItem('selectedCompanyId', companyId);
+    safeStorage.setItem('selectedCompanyId', companyId);
     window.location.href = 'create-company.html';
 };
 
@@ -858,7 +431,7 @@ async function fetchCompanyForReport(companyId) {
             }
             
             // Clear the stored companyId
-            localStorage.removeItem('selectedCompanyId');
+            safeStorage.removeItem('selectedCompanyId');
         } else {
             console.error('Failed to fetch company:', data);
             alert('Failed to load company: ' + (data.message || 'Unknown error'));
@@ -890,23 +463,23 @@ async function loadMyJobs() {
                             <p>${location} • ${salary}</p>
                         </div>
                         <div style="display:flex; gap:5px;">
-                            <button onclick="viewApplicants('${job._id}', '${job.title}')" class="primary-btn" style="padding: 0.4rem 0.8rem; font-size: 0.7rem;">${t('ui.applicants')}</button>
-                            <button onclick="deleteJob('${job._id}', '${job.title}')" class="primary-btn" style="padding: 0.4rem 0.8rem; font-size: 0.7rem; background: #ef233c;">${t('ui.delete')}</button>
+                            <button onclick="viewApplicants('${job._id}', '${job.title}')" class="primary-btn" style="padding: 0.4rem 0.8rem; font-size: 0.7rem;">Applicants</button>
+                            <button onclick="deleteJob('${job._id}', '${job.title}')" class="primary-btn" style="padding: 0.4rem 0.8rem; font-size: 0.7rem; background: #ef233c;">Delete</button>
                         </div>
                     </div>
                 `;
             });
         } else {
-            list.innerHTML = `<div class="empty-state"><p>${t('content.no_jobs')}</p></div>`;
+            list.innerHTML = `<div class="empty-state"><p>No jobs available</p></div>`;
         }
-    } catch (err) { list.innerHTML = `<div class="empty-state">${t('error.server_error')}</div>`; }
+    } catch (err) { list.innerHTML = `<div class="empty-state">${'Server error'}</div>`; }
 }
 
 async function viewApplicants(jobId, jobTitle) {
     const section = document.getElementById('applicants-detail-section');
     const list = document.getElementById('applicants-list');
-    const displayTitle = (jobTitle && jobTitle !== 'undefined' && jobTitle !== 'undefined undefined') ? jobTitle : (t('defaults.job_title') || 'Job');
-    document.getElementById('dash-job-title-applicants').textContent = t('content.applicants_for', { jobTitle: displayTitle });
+    const displayTitle = (jobTitle && jobTitle !== 'undefined' && jobTitle !== 'undefined undefined') ? jobTitle : 'Job';
+    document.getElementById('dash-job-title-applicants').textContent = `Applicants for ${displayTitle}`;
     section.classList.remove('hidden');
     list.innerHTML = '<div class="loader"></div>';
 
@@ -926,7 +499,7 @@ async function viewApplicants(jobId, jobTitle) {
                 } else if (user.username && user.username !== 'undefined' && user.username !== 'undefined undefined') {
                     name = user.username;
                 } else {
-                    name = t('ui.username');
+                    name = 'Candidate Name';
                 }
 
                 list.innerHTML += `
@@ -935,29 +508,29 @@ async function viewApplicants(jobId, jobTitle) {
                             <div>
                                 <h4>${name}</h4>
                                 <p style="font-size: 0.7rem; color: var(--secondary); margin-top: 2px;">
-                                    <i class="fa-solid fa-brain"></i> ${t('form.skills')}: ${user.skills || '-'}
+                                    <i class="fa-solid fa-brain"></i> Skills: ${user.skills || '-'}
                                 </p>
                             </div>
-                            <span class="badge" style="background:${app.status === 'accepted' ? 'var(--success)' : (app.status === 'rejected' ? '#ef233c' : 'rgba(255,255,255,0.1)')}; color:white">${t('status.' + app.status.toLowerCase().replace(' ', '_'))}</span>
+                            <span class="badge" style="background:${app.status === 'accepted' ? 'var(--success)' : (app.status === 'rejected' ? '#ef233c' : 'rgba(255,255,255,0.1)')}; color:white">${app.status.charAt(0).toUpperCase() + app.status.slice(1)}</span>
                         </div>
                         <div class="applicant-details-grid" style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.8rem;">
                             <p><strong><i class="fa-regular fa-envelope"></i></strong> ${user.email || 'N/A'}</p>
                             <p><strong><i class="fa-solid fa-phone"></i></strong> ${user.phone || 'N/A'}</p>
                         </div>
                         <p style="margin-top: 1rem; font-size: 0.85rem; border-top: 1px solid var(--glass-border); padding-top: 0.5rem;">
-                            <strong>${t('content.note')}:</strong> ${app.coverLetter || '...'}
+                            <strong>Cover Letter:</strong> ${app.coverLetter || '...'}
                         </p>
                         <div class="applicant-actions ${app.status !== 'pending' ? 'hidden' : ''}">
-                            <button onclick="reviewApplication('${app._id}', 'accepted')" class="action-btn accept-btn">${t('ui.accept')}</button>
-                            <button onclick="reviewApplication('${app._id}', 'rejected')" class="action-btn reject-btn">${t('ui.reject')}</button>
+                            <button onclick="reviewApplication('${app._id}', 'accepted')" class="action-btn accept-btn">Accept</button>
+                            <button onclick="reviewApplication('${app._id}', 'rejected')" class="action-btn reject-btn">Reject</button>
                         </div>
                     </div>
                 `;
             });
         } else {
-            list.innerHTML = `<p>${t('content.no_applicants')}</p>`;
+            list.innerHTML = `<p>No applicants yet</p>`;
         }
-    } catch (err) { list.innerHTML = t('error.server_error'); }
+    } catch (err) { list.innerHTML = 'Server error'; }
 }
 
 async function reviewApplication(appId, decision) {
@@ -976,9 +549,9 @@ async function reviewApplication(appId, decision) {
             loadDashboard();
             document.getElementById('applicants-detail-section').classList.add('hidden');
         } else {
-            showToast(data.message || translations[currentLang].server_error, 'error');
+            showToast(data.message || 'Server error', 'error');
         }
-    } catch (err) { showToast(translations[currentLang].server_error, 'error'); }
+    } catch (err) { showToast('Server error', 'error'); }
 }
 
 // --- Project Management Logic ---
@@ -1016,23 +589,23 @@ async function loadMyTasks() {
                     <td style="padding:1rem">
                         <select onchange="updateTaskStatus('${task._id}', this.value)" 
                                 style="background:rgba(255,255,255,0.05); color:white; border:1px solid var(--glass-border); padding:5px 10px; border-radius:8px; outline:none; cursor:pointer;">
-                            <option value="Not Started" ${task.status === 'Not Started' ? 'selected' : ''}>${t('status.not_started')}</option>
-                            <option value="In Progress" ${task.status === 'In Progress' ? 'selected' : ''}>${t('status.in_progress')}</option>
-                            <option value="Completed" ${task.status === 'Completed' ? 'selected' : ''}>${t('status.completed')}</option>
+                            <option value="Not Started" ${task.status === 'Not Started' ? 'selected' : ''}>Not Started</option>
+                            <option value="In Progress" ${task.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                            <option value="Completed" ${task.status === 'Completed' ? 'selected' : ''}>Completed</option>
                         </select>
                     </td>
                     <td style="padding:1rem">
-                        <span class="badge" style="background:${statusColor}; color:white; border:none; padding: 4px 12px; font-size: 0.75rem;">${t('status.' + task.status.toLowerCase().replace(' ', '_'))}</span>
+                        <span class="badge" style="background:${statusColor}; color:white; border:none; padding: 4px 12px; font-size: 0.75rem;">${task.status}</span>
                     </td>
                 `;
                 tableBody.appendChild(row);
             });
         } else {
-            tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 3rem; color: var(--text-gray);"><i class="fa-solid fa-clipboard-list" style="font-size: 2rem; margin-bottom: 1rem; display: block;"></i> ${t('content.no_tasks')}</td></tr>`;
+            tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 3rem; color: var(--text-gray);"><i class="fa-solid fa-clipboard-list" style="font-size: 2rem; margin-bottom: 1rem; display: block;"></i> No tasks assigned yet</td></tr>`;
         }
     } catch (err) {
-        tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 2rem; color: var(--error);">${t('error.server_error')}</td></tr>`;
-        showToast(t('error.connection_error'), 'error');
+        tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 2rem; color: var(--error);">Server error</td></tr>`;
+        showToast('Connection Error', 'error');
     }
 }
 
@@ -1047,14 +620,14 @@ async function updateTaskStatus(taskId, status) {
             body: JSON.stringify({ status })
         });
         if (res.ok) {
-            showToast(t('msg.task_updated'), 'success');
+            showToast('Task updated successfully', 'success');
             loadMyTasks(); // Refresh to update colors
         } else {
             const error = await res.json();
-            showToast(error.message || t('error.server_error'), 'error');
+            showToast(error.message || 'Server error', 'error');
         }
     } catch (err) {
-        showToast(t('error.connection_error'), 'error');
+        showToast('Connection Error', 'error');
     }
 }
 
@@ -1064,7 +637,7 @@ if (taskForm) {
         e.preventDefault();
         const btn = e.target.querySelector('button');
         btn.disabled = true;
-        btn.textContent = t('ui.assign') || 'Assigning...';
+        btn.textContent = 'Assigning...';
 
         const taskData = {
             employeeName: document.getElementById('task-emp-name').value,
@@ -1084,17 +657,17 @@ if (taskForm) {
                 body: JSON.stringify(taskData)
             });
             if (res.ok) {
-                showToast(t('msg.task_assigned'));
+                showToast('Task assigned successfully');
                 e.target.reset();
                 loadMyTasks();
             } else {
                 const data = await res.json();
-                showToast(data.message || t('error.server_error'), 'error');
+                showToast(data.message || 'Server error', 'error');
             }
-        } catch (err) { showToast(t('error.connection_error'), 'error'); }
+        } catch (err) { showToast('Connection Error', 'error'); }
         finally {
             btn.disabled = false;
-            btn.textContent = t('form.assign_btn');
+            btn.textContent = 'Assign';
         }
     });
 }
@@ -1108,7 +681,7 @@ if (loginForm) {
         const password = document.getElementById('login-password').value;
         const btn = e.target.querySelector('button');
         btn.disabled = true;
-        btn.innerHTML = `<span data-en="Logging in..." data-ar="جاري تسجيل الدخول...">Logging in...</span> <i class="fa-solid fa-spinner fa-spin"></i>`;
+        btn.innerHTML = `Logging in... <i class="fa-solid fa-spinner fa-spin"></i>`;
 
         try {
             const res = await fetch(`${API_URL}/auth/login`, {
@@ -1123,22 +696,22 @@ if (loginForm) {
                     // Show OTP modal for email verification (OTP already sent by server)
                     document.getElementById('otp-email').value = email;
                     document.getElementById('otp-modal').classList.remove('hidden');
-                    showToast(data.message || translations[currentLang].please_verify_email, 'warning');
+                    showToast(data.message || 'Please verify your email', 'warning');
                 } else {
                     // Login successful
                     token = data.data?.credentialsToken?.access_token || data.data.credentialsToken;
-                    localStorage.setItem('token', token);
-                    showToast(translations[currentLang].login_success, 'success');
+                    safeStorage.setItem('token', token);
+                    showToast('Login successful', 'success');
                     window.location.href = 'dashboard.html';
                 }
             } else {
-                showToast(data.message || translations[currentLang].server_error, 'error');
+                showToast(data.message || 'Server error', 'error');
             }
         } catch (err) { 
-            showToast(translations[currentLang].server_error, 'error'); 
+            showToast('Server error', 'error'); 
         } finally {
             btn.disabled = false;
-            btn.innerHTML = `<span data-en="Login" data-ar="دخول">Login</span> <i class="fa-solid fa-arrow-right"></i>`;
+            btn.innerHTML = `Login <i class="fa-solid fa-arrow-right"></i>`;
         }
     });
 }
@@ -1150,7 +723,7 @@ if (signupForm) {
         const userName = document.getElementById('signup-name').value;
         const email = document.getElementById('signup-email').value;
         const password = document.getElementById('signup-password').value;
-        const role = document.getElementById('signup-role').value;
+        const role = 'user'; // Hardcoded role for signup flow
 
         try {
             const res = await fetch(`${API_URL}/auth/signup`, {
@@ -1158,18 +731,21 @@ if (signupForm) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username: userName, email, password, role })
             });
-            const data = await res.json();
 
             if (res.ok) {
-                showToast(translations[currentLang].account_created, 'success');
+                showToast('Account created successfully', 'success');
                 document.getElementById('otp-email').value = email;
                 document.getElementById('otp-modal').classList.remove('hidden');
             } else {
                 const data = await res.json();
                 console.error('Signup failed:', data);
-                showToast(data.err_message || data.message || translations[currentLang].signup_failed, 'error');
+                if (data.validationError && data.validationError.length > 0) {
+                    showToast(data.validationError[0].message, 'error');
+                } else {
+                    showToast(data.err_message || data.message || 'Signup failed', 'error');
+                }
             }
-        } catch (err) { showToast(translations[currentLang].server_error, 'error'); }
+        } catch (err) { showToast('Server error', 'error'); }
     });
 }
 
@@ -1187,20 +763,20 @@ if (otpForm) {
                 body: JSON.stringify({ email, otp })
             });
             if (res.ok) {
-                showToast(translations[currentLang].verify_success, 'success');
+                showToast('Email verified successfully', 'success');
                 document.getElementById('otp-modal').classList.add('hidden');
                 // If on login page, redirect to login with success message
                 if (window.location.pathname.includes('login.html')) {
-                    showToast(translations[currentLang].login_success || 'Email verified! Please login.', 'success');
+                    showToast('Email verified! Please login.', 'success');
                 } else {
                     authTabs[0]?.click();
                 }
             } else {
                 const data = await res.json();
                 console.error('Verification failed:', data);
-                showToast(data.err_message || data.message || translations[currentLang].verification_failed, 'error');
+                showToast(data.err_message || data.message || 'Verification failed', 'error');
             }
-        } catch (err) { showToast(translations[currentLang].server_error, 'error'); }
+        } catch (err) { showToast('Server error', 'error'); }
     });
 }
 
@@ -1227,16 +803,16 @@ const companyForm = document.getElementById('company-form');
 if (companyForm) {
     companyForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!token) return showToast(translations[currentLang].login_required, 'error');
+        if (!token) return showToast('Login required', 'error');
 
         let industry = document.getElementById('company-industry').value;
         if (industry === 'Other') industry = document.getElementById('other-industry').value;
 
         const companyData = {
-            name: document.getElementById('company-name').value || `${translations[currentLang].startup_default} ${Math.floor(Math.random() * 1000)}`,
-            industry: industry || translations[currentLang].industry_default,
+            name: document.getElementById('company-name').value || `Startup ${Math.floor(Math.random() * 1000)}`,
+            industry: industry || 'General',
             initialCapital: Number(document.getElementById('company-capital').value) || 100000,
-            description: document.getElementById('company-desc').value || translations[currentLang].company_desc_default,
+            description: document.getElementById('company-desc').value || 'A new startup aiming to innovate in its field.',
             companyEmail: `info@startup${Math.floor(Math.random() * 1000)}.com`
         };
 
@@ -1251,13 +827,13 @@ if (companyForm) {
             });
             const data = await res.json();
             if (res.ok) {
-                showToast(translations[currentLang].company_launch_success, 'success');
+                showToast('Company launched successfully', 'success');
                 setupAISection(data.company || data);
                 // Don't redirect, stay on page to show AI report section
             } else {
-                showToast(data.message || translations[currentLang].server_error, 'error');
+                showToast(data.message || 'Server error', 'error');
             }
-        } catch (err) { showToast(translations[currentLang].server_error, 'error'); }
+        } catch (err) { showToast('Server error', 'error'); }
     });
 }
 
@@ -1309,14 +885,14 @@ async function generateAIReport(companyId) {
         if (res.ok) {
             const reportText = typeof data.aiReport === 'string' ? data.aiReport : (data.aiReport?.rawAnalysis || '');
             reportContent.innerHTML = `<pre style="white-space: pre-wrap; font-family: inherit; background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px;">${reportText}</pre>`;
-            showToast(translations[currentLang].analysis_complete, 'success');
+            showToast('AI analysis complete', 'success');
         } else {
-            reportContent.innerHTML = `<p style="color: #ef233c;">${data.message || translations[currentLang].ai_unavailable}</p>`;
-            showToast(data.message || translations[currentLang].ai_unavailable, 'error');
+            reportContent.innerHTML = `<p style="color: #ef233c;">${data.message || 'AI analysis unavailable'}</p>`;
+            showToast(data.message || 'AI analysis unavailable', 'error');
         }
     } catch (err) {
-        reportContent.innerHTML = `<p style="color: #ef233c;">${translations[currentLang].connection_error}</p>`;
-        showToast(translations[currentLang].connection_error, 'error');
+        reportContent.innerHTML = `<p style="color: #ef233c;">Connection error</p>`;
+        showToast('Connection error', 'error');
     }
 }
 
@@ -1324,7 +900,7 @@ const jobForm = document.getElementById('job-form');
 if (jobForm) {
     jobForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!token) return showToast(translations[currentLang].login_required, 'error');
+        if (!token) return showToast('Login required', 'error');
 
         const companyId = document.getElementById('job-company-id').value;
         const jobData = {
@@ -1344,13 +920,13 @@ if (jobForm) {
                 body: JSON.stringify(jobData)
             });
             if (res.ok) {
-                showToast(translations[currentLang].job_publish_success, 'success');
+                showToast('Job published successfully', 'success');
                 window.location.href = 'jobs.html';
             } else {
                 const data = await res.json();
-                showToast(data.message || translations[currentLang].server_error, 'error');
+                showToast(data.message || 'Server error', 'error');
             }
-        } catch (err) { showToast(translations[currentLang].server_error, 'error'); }
+        } catch (err) { showToast('Server error', 'error'); }
     });
 }
 
@@ -1387,19 +963,19 @@ async function loadJobs() {
                 card.className = 'job-card';
                 card.innerHTML = `
                     <div class="job-role">${job.title}</div>
-                    <span class="job-company">${job.company?.name || t('defaults.startup')}</span>
+                    <span class="job-company">${job.company?.name || 'Startup'}</span>
                     <div class="job-details">
-                        <span><i class="fa-solid fa-location-dot"></i> ${job.location || t('defaults.remote')}</span>
-                        <span><i class="fa-solid fa-money-bill"></i> ${job.salary || t('defaults.competitive_salary')}</span>
+                        <span><i class="fa-solid fa-location-dot"></i> ${job.location || 'Remote'}</span>
+                        <span><i class="fa-solid fa-money-bill"></i> ${job.salary || 'Competitive Salary'}</span>
                     </div>
-                    <button onclick="openApplyModal('${job._id}')" class="primary-btn" style="font-size:0.8rem">${t('form.apply_btn')}</button>
+                    <button onclick="openApplyModal('${job._id}')" class="primary-btn" style="font-size:0.8rem">Apply</button>
                 `;
                 grid.appendChild(card);
             });
         } else {
-            grid.innerHTML = `<p style="text-align:center; grid-column:1/-1">${t('content.no_jobs_available')}</p>`;
+            grid.innerHTML = `<p style="text-align:center; grid-column:1/-1">No jobs available</p>`;
         }
-    } catch (err) { grid.innerHTML = `<p>${t('error.failed_to_load_jobs')}</p>`; }
+    } catch (err) { grid.innerHTML = `<p>Failed to load jobs</p>`; }
 }
 
 window.openApplyModal = (jobId) => {
@@ -1428,91 +1004,10 @@ if (closeModalBtn) {
     };
 }
 
-const applyForm = document.getElementById('apply-form');
-if (applyForm) {
-    applyForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!token) return showToast(translations[currentLang].login_to_apply, 'error');
-
-        const jobId = document.getElementById('apply-job-id').value;
-        const coverLetter = document.getElementById('apply-note').value;
-
-        try {
-            const res = await fetch(`${API_URL}/Application/jobs/${jobId}/apply`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({ coverLetter, cv: "https://example.com/cv.pdf" })
-            });
-            if (res.ok) {
-                showToast(translations[currentLang].applied_success, 'success');
-                // Hide modal - try both formats
-                const modal = document.getElementById('apply-modal');
-                const oldModal = document.getElementById('applyModal');
-                if (modal) {
-                    modal.style.display = 'none';
-                    modal.classList.add('hidden');
-                }
-                if (oldModal) {
-                    oldModal.classList.remove('active');
-                }
-            } else {
-                const data = await res.json();
-                showToast(data.message || translations[currentLang].application_failed, 'error');
-            }
-        } catch (err) { showToast(translations[currentLang].server_error, 'error'); }
-    });
-}
-
-// --- User Profile ---
-async function loadUserProfile() {
-    try {
-        const res = await fetch(`${API_URL}/user/profile`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const data = await res.json();
-        if (res.ok && data.user) {
-            const user = data.user;
-            // Update navbar with user info if elements exist
-            const userNameEl = document.getElementById('user-name');
-            const userEmailEl = document.getElementById('user-email');
-            const userRoleEl = document.getElementById('user-role');
-            
-            if (userNameEl) userNameEl.textContent = user.username || `${user.firstName} ${user.lastName}`;
-            if (userEmailEl) userEmailEl.textContent = user.email;
-            if (userRoleEl) userRoleEl.textContent = user.role;
-            
-            return user;
-        }
-    } catch (err) {
-        console.error('Failed to load user profile:', err);
-    }
-    return null;
-}
-
-// Call loadUserProfile on page load if logged in
-document.addEventListener('DOMContentLoaded', () => {
-    if (token) {
-        loadUserProfile();
-    }
-});
-
 // Utilities
 function showToast(msg, type = 'success') {
-    // Map backend errors to localized messages
-    let localizedMessage = msg;
-    if (type === 'error' && backendErrorMap[msg]) {
-        localizedMessage = backendErrorMap[msg][currentLang] || msg;
-    } else if (translations[currentLang]?.msg?.[msg]) {
-        localizedMessage = translations[currentLang].msg[msg];
-    } else if (msg) {
-        localizedMessage = msg; // Use the raw message from backend if no translation
-    }
-    
     const div = document.createElement('div');
-    div.textContent = localizedMessage;
+    div.textContent = msg;
     div.style.position = 'fixed';
     div.style.bottom = '20px';
     div.style.right = '20px';
@@ -1541,7 +1036,7 @@ if (forgotPasswordForm) {
         const email = document.getElementById('fp-email').value;
         const btn = e.target.querySelector('button');
         btn.disabled = true;
-        btn.innerHTML = `<span data-en="Sending..." data-ar="جاري الإرسال...">Sending...</span>`;
+        btn.textContent = 'Sending...';
 
         try {
             const res = await fetch(`${API_URL}/auth/forgot-password`, {
@@ -1552,7 +1047,7 @@ if (forgotPasswordForm) {
             const data = await res.json();
 
             if (res.ok) {
-                showToast(translations[currentLang].reset_code_sent || 'Reset code sent!', 'success');
+                showToast('Reset code sent!', 'success');
                 // Redirect to reset-password page with email
                 const userEmail = document.getElementById('fp-email').value;
                 setTimeout(() => {
@@ -1562,10 +1057,10 @@ if (forgotPasswordForm) {
                 showToast(data.message || 'Failed to send reset code', 'error');
             }
         } catch (err) {
-            showToast(translations[currentLang].server_error, 'error');
+            showToast('Server error', 'error');
         } finally {
             btn.disabled = false;
-            btn.innerHTML = `<span data-en="Send Reset Code" data-ar="إرسال رمز التعيين">Send Reset Code</span> <i class="fa-solid fa-paper-plane"></i>`;
+            btn.innerHTML = `Send Reset Code <i class="fa-solid fa-paper-plane"></i>`;
         }
     });
 }
@@ -1586,7 +1081,7 @@ if (resetPasswordForm) {
 
         const btn = e.target.querySelector('button');
         btn.disabled = true;
-        btn.innerHTML = `<span data-en="Resetting..." data-ar="جاري إعادة التعيين...">Resetting...</span>`;
+        btn.textContent = 'Resetting...';
 
         try {
             const res = await fetch(`${API_URL}/auth/reset-password`, {
@@ -1597,7 +1092,7 @@ if (resetPasswordForm) {
             const data = await res.json();
 
             if (res.ok) {
-                showToast(translations[currentLang].password_reset_success || 'Password reset successful!', 'success');
+                showToast('Password reset successful!', 'success');
                 setTimeout(() => {
                     window.location.href = 'login.html';
                 }, 2000);
@@ -1605,10 +1100,10 @@ if (resetPasswordForm) {
                 showToast(data.message || 'Failed to reset password', 'error');
             }
         } catch (err) {
-            showToast(translations[currentLang].server_error, 'error');
+            showToast('Server error', 'error');
         } finally {
             btn.disabled = false;
-            btn.innerHTML = `<span data-en="Reset Password" data-ar="إعادة تعيين">Reset Password</span> <i class="fa-solid fa-key"></i>`;
+            btn.innerHTML = `Reset Password <i class="fa-solid fa-key"></i>`;
         }
     });
 }
@@ -1616,9 +1111,9 @@ if (resetPasswordForm) {
 // Global logout function
 function handleLogout() {
     token = null;
-    localStorage.removeItem('token');
+    SafeStorage.removeItem('token');
     updateAuthState();
-    showToast(translations[currentLang].logout_success || 'Logged out successfully', 'success');
+    showToast('Logged out successfully', 'success');
     window.location.href = 'login.html';
 }
 

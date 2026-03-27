@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Post a Job | StartUp AI</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
         /* ===== Reset ===== */
@@ -136,6 +137,7 @@
         }
 
         .input-group input,
+        .input-group select,
         .input-group textarea {
             padding: 14px 18px;
             border-radius: 12px;
@@ -149,6 +151,15 @@
         .input-group input::placeholder,
         .input-group textarea::placeholder {
             color: rgba(255, 255, 255, 0.5);
+        }
+
+        .input-group select {
+            cursor: pointer;
+        }
+
+        .input-group select option {
+            background: #1e3c72;
+            color: white;
         }
 
         .input-group textarea {
@@ -172,6 +183,10 @@
 
         .submit-btn:hover {
             transform: translateY(-2px);
+        }
+
+        .hidden {
+            display: none !important;
         }
 
         /* ===== Responsive ===== */
@@ -199,12 +214,10 @@
 
         <ul class="nav-links">
             <li><a href="index.html">Home</a></li>
-            <li><a href="services.html">Services</a></li>
-            <li><a href="pricing.html">Pricing</a></li>
-            <li><a href="create-company.html">Build Company</a></li>
             <li><a href="jobs.html">Find Jobs</a></li>
             <li><a href="dashboard.html">Dashboard</a></li>
             <li><a href="projects.html">Projects</a></li>
+            <li><a href="create-company.html">Build Company</a></li>
         </ul>
 
         <div class="nav-buttons" id="nav-auth-buttons">
@@ -220,30 +233,40 @@
     <main class="main-content">
         <div class="content-card">
             <div class="page-header">
-                <h1>💼 Post a Job</h1>
-                <p>Hire the best talent based on your AI strategic analysis.</p>
+                <h1>💼 Post a New Job</h1>
+                <p>Hire the best talent for your growing company.</p>
             </div>
 
-            <form>
+            <form id="create-job-form">
                 <div class="form-grid">
-                    <div class="input-group">
+                    <div class="input-group full-width">
                         <label>Job Title</label>
-                        <input type="text" placeholder="e.g. Senior Frontend Developer">
+                        <input type="text" id="job-title" placeholder="e.g. Senior Frontend Developer" required>
                     </div>
+
+                    <div class="input-group">
+                        <label>Select Company</label>
+                        <select id="job-company" required>
+                            <option value="" disabled selected>Loading your companies...</option>
+                        </select>
+                    </div>
+
                     <div class="input-group">
                         <label>Location</label>
-                        <input type="text" placeholder="e.g. Remote, Cairo">
+                        <input type="text" id="job-location" placeholder="e.g. Remote, Cairo, NY" required>
                     </div>
+
                     <div class="input-group">
-                        <label>Salary (Monthly)</label>
-                        <input type="number" placeholder="e.g. 15000">
+                        <label>Salary (Monthly / Yearly)</label>
+                        <input type="number" id="job-salary" placeholder="e.g. 5000">
                     </div>
+
                     <div class="input-group full-width">
-                        <label>Job Description & Requirements</label>
-                        <textarea placeholder="Detail the responsibilities and required skills for this role..."></textarea>
+                        <label>Job Description</label>
+                        <textarea id="job-description" placeholder="Describe the role, requirements, and benefits..." required></textarea>
                     </div>
                 </div>
-                <button type="submit" class="submit-btn">Publish Job ✈️</button>
+                <button type="submit" class="submit-btn" id="submit-btn">Post Job Now 🚀</button>
             </form>
         </div>
     </main>
@@ -251,33 +274,108 @@
     <!-- ===== Main Script ===== -->
     <script src="script.js"></script>
     <script>
-        // Global logout function
-        function handleLogout() {
-            token = null;
-            localStorage.removeItem('token');
-            document.getElementById('nav-auth-buttons').classList.remove('hidden');
-            document.getElementById('nav-logout-button').classList.add('hidden');
-            showToast('Logged out successfully', 'success');
-            window.location.href = 'login.html';
-        }
+        // API_URL is defined in script.js
+        
+        async function loadUserCompanies() {
+            const token = SafeStorage.getItem('token');
+            if (!token) return;
 
-        // Update auth state on page load
-        function updateAuthState() {
-            const token = localStorage.getItem('token');
-            if (token) {
-                document.getElementById('nav-auth-buttons').classList.add('hidden');
-                document.getElementById('nav-logout-button').classList.remove('hidden');
-            } else {
-                document.getElementById('nav-auth-buttons').classList.remove('hidden');
-                document.getElementById('nav-logout-button').classList.add('hidden');
+            try {
+                const res = await fetch(`${API_URL}/company/my`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                const select = document.getElementById('job-company');
+                select.innerHTML = '<option value="" disabled selected>Choose a company</option>';
+
+                if (res.ok && data.companies && data.companies.length > 0) {
+                    data.companies.forEach(company => {
+                        const option = document.createElement('option');
+                        option.value = company._id;
+                        option.textContent = company.name;
+                        select.appendChild(option);
+                    });
+                } else {
+                    select.innerHTML = '<option value="" disabled>No companies found. Create one first!</option>';
+                    if (confirm('You need to create a company first before posting a job. Redirect to "Build Company" page?')) {
+                        window.location.href = 'create-company.html';
+                    }
+                }
+            } catch (err) {
+                console.error('Error fetching companies:', err);
+                document.getElementById('job-company').innerHTML = '<option value="" disabled>Error loading companies</option>';
             }
         }
 
+        // Initialize state
         document.addEventListener('DOMContentLoaded', () => {
+            if (!SafeStorage.getItem('token')) {
+                alert('Please login first to post a job');
+                window.location.href = 'login.html';
+                return;
+            }
+            loadUserCompanies();
             updateAuthState();
+        });
+
+        // Form Submission
+        document.getElementById('create-job-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const token = SafeStorage.getItem('token');
+            const companyId = document.getElementById('job-company').value;
+            const title = document.getElementById('job-title').value;
+            const description = document.getElementById('job-description').value;
+            const salary = document.getElementById('job-salary').value;
+            const location = document.getElementById('job-location').value;
+
+            if (!companyId) {
+                alert('Please select a company');
+                return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.textContent = 'Posting Job...';
+
+            try {
+                // Post to Backend: /job/company/:companyId/job/create
+                const res = await fetch(`${API_URL}/job/company/${companyId}/job/create`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        title,
+                        description,
+                        salary: salary ? parseInt(salary) : 0,
+                        location
+                    })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    alert('Success! Your job has been posted successfully.');
+                    window.location.href = 'jobs.html';
+                } else {
+                    alert('Error: ' + (data.message || 'Failed to post job'));
+                    btn.disabled = false;
+                    btn.textContent = 'Post Job Now 🚀';
+                }
+            } catch (err) {
+                console.error('Fetch error:', err);
+                alert('Connection error. Please try again.');
+                btn.disabled = false;
+                btn.textContent = 'Post Job Now 🚀';
+            }
         });
     </script>
 
+    <!-- Global fixes -->
+    
 </body>
 
 </html>

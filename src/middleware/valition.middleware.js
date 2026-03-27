@@ -8,12 +8,18 @@ import { BedReqExpation } from "../error.respons.ts/error.respons.js";
 
 /**
  * برمجية وسيطة للتحقق من صحة البيانات
-// Validate incoming request data using Zod schemas
- * Middleware for validating request data
+ * Validate incoming request data using Zod schemas
  */
 export const validitionMiddlware = (schema) => {
     return (req, res, next) => {
-        // Skip all validation - just pass through
+        if (!schema || !schema.body) return next();
+        const validationResult = schema.body.safeParse(req.body);
+        if (!validationResult.success) {
+            return res.status(400).json({
+                message: "Validation Error",
+                validationError: validationResult.error.issues
+            });
+        }
         next();
     };
 };
@@ -21,18 +27,17 @@ export const validitionMiddlware = (schema) => {
 /**
  * مخطط عام للفشل (General Validation Schema)
  * يُستخدم للتقق من الحقول المشتركة
- * Common validation schema for shared fields
  */
 export const generalFaild = {
-    // اسم المستخدم: نص اختياري
-    username: z.string().optional(),
-    // البريد الإلكتروني: نص اختياري
-    email: z.string().optional(),
-    // كلمة المرور: نص اختياري بدون متطلبات
-    password: z.string().optional(),
-    // دور المستخدم: اختياري
+    // اسم المستخدم
+    username: z.string().min(2, "Username is too short").optional(),
+    // البريد الإلكتروني
+    email: z.string().email("Invalid email format").optional(),
+    // كلمة المرور
+    password: z.string().regex(/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{8,}$/, "Password must contain at least 8 characters, one uppercase, one lowercase and one number").optional(),
+    // دور المستخدم
     role: z.enum(["user", "hr", "owner", "admin"]).optional(),
-    // تأكيد كلمة المرور: نص اختياري
+    // تأكيد كلمة المرور
     confirmPassword: z.string().optional(),
     // المعرف: نص اختياري
     id: z.string().optional(),

@@ -291,8 +291,12 @@
         document.getElementById('create-company-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             
-            const token = localStorage.getItem('token');
+            // Correctly retrieve token from safeStorage
+            const token = safeStorage.getItem('token');
+            console.log('[DEBUG] Final Token retrieved from safeStorage for Fetch:', token ? (token.substring(0, 15) + '...') : 'NULL/EMPTY');
+            
             if (!token) {
+                console.error('[CRITICAL] No token found in safeStorage. Redirecting to login.');
                 alert('Please login first');
                 window.location.href = 'login.html';
                 return;
@@ -341,9 +345,14 @@
                     });
                     if (refreshRes.ok) {
                         const refreshData = await refreshRes.json();
-                        const newToken = refreshData.data?.credentialsToken?.access_token || refreshData.data.credentialsToken;
-                        localStorage.setItem('token', newToken);
-                        updateAuthState(); // Update UI with new role
+                        const newToken = refreshData.data?.credentialsToken?.access_token;
+                        if (newToken) {
+                            safeStorage.setItem('token', newToken);
+                            updateAuthState(); // Update UI with new role
+                        } else {
+                            setTimeout(() => handleLogout(), 2500);
+                            return;
+                        }
                     } else {
                         // Fallback to Logout if refresh fails (as per original Task 5 instruction)
                         setTimeout(() => handleLogout(), 2500);
@@ -402,6 +411,5 @@
         });
     </script>
 
-</body>
 
-</html>
+</body>
