@@ -34,7 +34,8 @@ export var TokenEnum;
  * تُنشئ توكن JWT جديد مع بيانات معينة
  * Generate a new JWT token
  */
-export const generateToken = ({ payload, secret = process.env.ACCESS_USER_TOKEN_SIGNTURE, options = { expiresIn: Number(process.env.ACCESS_TOKEN_EXPIRES_IN) } }) => {
+export const generateToken = ({ payload, secret = process.env.ACCESS_USER_TOKEN_SIGNTURE, options = { expiresIn: '15m' } }) => {
+    console.log('[TOKEN DEBUG] Generating token with expiresIn:', options.expiresIn);
     return sign(payload, secret, options);
 };
 
@@ -94,14 +95,14 @@ export const createLoginCredentials = async (user) => {
     const access_token = generateToken({
         payload: { _id: user._id, role: user.role, plan: user.plan },
         secret: signatures.access_signature,
-        options: { expiresIn: Number(process.env.ACCESS_TOKEN_EXPIRES_IN), jwtid }
+        options: { expiresIn: '24h', jwtid }
     });
     
     // إنشاء توكن التجديد
     const refresh_token = generateToken({
         payload: { _id: user._id, role: user.role, plan: user.plan },
         secret: signatures.refresh_signature,
-        options: { expiresIn: Number(process.env.REFRESH_TOKEN_EXPIRES_IN), jwtid }
+        options: { expiresIn: '7d', jwtid }
     });
     
     return { access_token, refresh_token };

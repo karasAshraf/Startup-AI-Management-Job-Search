@@ -13,34 +13,57 @@ export const authentication = async (req, res, next) => {
   try {
     // استخراج التوكن من رأس الطلب
     const { authorization } = req.headers;
+    
+    console.log('[AUTH DEBUG] Authorization header:', authorization ? (authorization.substring(0, 20) + '...') : 'MISSING');
 
     // التحقق من وجود التوكن
     if (!authorization) {
+      console.log('[AUTH DEBUG] No authorization header found');
       return res.status(401).json({ message: "Token not exist" }); // التوكن غير موجود
     }
 
     // فصل نوع التوكن والقيمة
     const [prefix, token] = authorization.split(" ") || [];
+    console.log('[AUTH DEBUG] Token prefix:', prefix);
+    console.log('[AUTH DEBUG] Token value:', token ? (token.substring(0, 15) + '...') : 'MISSING');
+    
     // التحقق من صحة تنسيق التوكن
     if (!prefix || !token) {
+      console.log('[AUTH DEBUG] Invalid token format');
       return res.status(401).json({ message: "Token not exist" }); // التوكن غير موجود
     }
 
     let signature = "";
     // تحديد نوع التوقيع بناءً على前缀
-    if (prefix === "Bearer") signature = process.env.ACCESS_USER_TOKEN_SIGNTURE; // توكن المستخدم
-    else if (prefix === "admin") signature = process.env.ACCESS_ADMIN_TOKEN_SIGNTURE; // توكن الأدمن
-    else return res.status(401).json({ message: "Invalid token prefix" }); //前缀 غير صالح
+    if (prefix === "Bearer") {
+      signature = process.env.ACCESS_USER_TOKEN_SIGNTURE; // توكن المستخدم
+      console.log('[AUTH DEBUG] Using Bearer token signature');
+    }
+    else if (prefix === "admin") {
+      signature = process.env.ACCESS_ADMIN_TOKEN_SIGNTURE; // توكن الأدمن
+      console.log('[AUTH DEBUG] Using admin token signature');
+    }
+    else {
+      console.log('[AUTH DEBUG] Invalid token prefix:', prefix);
+      return res.status(401).json({ message: "Invalid token prefix" }); //前缀 غير صالح
+    }
 
     // التحقق من صحة التوكن
-    const decoded = await verfiyToken({ token, signature });
+    console.log('[AUTH DEBUG] Verifying token with signature...');
+    console.log('[AUTH DEBUG] Secret value:', signature ? `"${signature.substring(0,5)}..." (length:${signature.length})` : '⚠️ UNDEFINED/EMPTY');
+    const decoded = await verfiyToken({ token, secret: signature });
+    console.log('[AUTH DEBUG] Token decoded:', decoded ? 'SUCCESS' : 'FAILED');
 
     // التحقق من وجود معرف المستخدم في التوكن
-    if (!decoded?._id) return res.status(401).json({ message: "Invalid token" }); // توكن غير صالح
+    if (!decoded?._id) {
+      console.log('[AUTH DEBUG] No user ID in decoded token');
+      return res.status(401).json({ message: "Invalid token" }); // توكن غير صالح
+    }
 
     // === التحقق من أن التوكن لم يتم إلغاؤه ===
     // Check if token has been revoked
     if (decoded.jti && (await tokenModel.findOne({ jti: decoded.jti }))) {
+      console.log('[AUTH DEBUG] Token has been revoked');
       return res.status(401).json({ message: "Invalid login credential" }); // بيانات اعتماد غير صالحة
     }
 
@@ -48,8 +71,11 @@ export const authentication = async (req, res, next) => {
     // Fetch user from database to verify existence and current permissions
     const user = await UserModel.findById(decoded._id);
     if (!user) {
+      console.log('[AUTH DEBUG] User not found for ID:', decoded._id);
       return res.status(401).json({ message: "User not found" }); // المستخدم غير موجود
     }
+
+    console.log('[AUTH DEBUG] User authenticated:', user.email, 'Role:', user.role);
 
     // === إرفاق المستخدم بالطلب ===
     // Attach user to request object
@@ -57,6 +83,7 @@ export const authentication = async (req, res, next) => {
     next(); // الانتقال للخطوة التالية
   } catch (error) {
     // إرجاع رسالة الخطأ
+    console.log('[AUTH DEBUG] ❌ Token verification FAILED. Error name:', error.name, '| message:', error.message);
     return res.status(401).json({ message: error.message });
   }
 };

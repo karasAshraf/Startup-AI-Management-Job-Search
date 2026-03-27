@@ -318,19 +318,34 @@
             
             try {
                 // Step 1: Create the company
-                const res = await fetch(`${API_URL}/company/Create`, {
+                // Use authenticated fetch for automatic token refresh
+                const res = await authenticatedFetch(`${API_URL}/company/Create`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
                     body: JSON.stringify({
                         name,
                         industry,
-                        initialCapital: initialCapital ? parseInt(initialCapital) : 0,
-                        description
+                        description,
+                        website: '',
+                        capital: parseFloat(initialCapital) || 0
                     })
                 });
+                
+                // Handle 409 Conflict - duplicate company name
+                if (res.status === 409) {
+                    const errData = await res.json();
+                    showToast(errData.message || 'A company with this name already exists. Please choose a different name.', 'error');
+                    btn.disabled = false;
+                    btn.innerText = 'Create Company 🚀';
+                    return;
+                }
+
+                // Handle 401 - session expired
+                if (res.status === 401) {
+                    showToast('Session expired. Please login again.', 'error');
+                    safeStorage.removeItem('token');
+                    setTimeout(() => window.location.href = 'login.html', 2000);
+                    return;
+                }
                 
                 const data = await res.json();
                 
@@ -365,13 +380,10 @@
                     console.log('Calling AI for company:', data.company._id);
                     
                     try {
-                        const aiRes = await fetch(`${API_URL}/ai/company/${data.company._id}`, {
-                            method: 'POST',
-                            headers: {
-                                'Authorization': `Bearer ${token}`,
-                                'Content-Type': 'application/json'
-                            }
-                        });
+                    // Use authenticated fetch for AI call too
+                    const aiRes = await authenticatedFetch(`${API_URL}/ai/company/${data.company._id}`, {
+                        method: 'POST'
+                    });
                         
                         console.log('AI Response status:', aiRes.status);
                         const aiData = await aiRes.json();

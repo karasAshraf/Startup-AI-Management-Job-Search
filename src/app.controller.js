@@ -85,7 +85,12 @@ const bootstrap = async () => {
     // قراءة بيانات JSON من الطلبات
     app.use(express.json());
     // دعم مشاركة الموارد عبر النطاقات (CORS)
-    app.use(cors());
+    app.use(cors({
+        origin: true, // Allow all origins during development to fix CORS errors
+        credentials: true,
+        methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept']
+    }));
     // تعزيز أمان الرأس (Helmet)
     app.use(helmet());
     // تطبيق محدد معدل الطلبات

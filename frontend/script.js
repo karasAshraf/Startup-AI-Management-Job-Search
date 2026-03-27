@@ -31,20 +31,40 @@ const SafeStorage = (() => {
         getItem: function(key) {
             try {
                 const raw = _useLocal ? localStorage.getItem(key) : _mem[key];
-                if (!raw || raw === 'null' || raw === 'undefined') return null;
-                try { return JSON.parse(raw); } catch (e) { return raw; }
-            } catch (e) { return null; }
+                console.log('[DEBUG] SafeStorage.getItem called for key:', key);
+                console.log('[DEBUG] Raw value:', raw);
+                if (!raw || raw === 'null' || raw === 'undefined') {
+                    console.log('[DEBUG] No valid value found, returning null');
+                    return null;
+                }
+                try { 
+                    const parsed = JSON.parse(raw);
+                    console.log('[DEBUG] Parsed value:', parsed);
+                    return parsed; 
+                } catch (e) { 
+                    console.log('[DEBUG] Returning raw value:', raw);
+                    return raw; 
+                }
+            } catch (e) { 
+                console.log('[DEBUG] Exception in getItem:', e);
+                return null; 
+            }
         },
         setItem: function(key, value) {
+            console.log('[DEBUG] SafeStorage.setItem called for key:', key, 'value:', value);
             if (value === null || value === undefined) {
                 this.removeItem(key);
                 return;
             }
             const v = (typeof value === 'string') ? value : JSON.stringify(value);
+            console.log('[DEBUG] Storing value:', v);
             try {
                 if (_useLocal) localStorage.setItem(key, v);
                 else _mem[key] = v;
-            } catch (e) { _mem[key] = v; }
+            } catch (e) { 
+                console.log('[DEBUG] Exception in setItem, using fallback:', e);
+                _mem[key] = v; 
+            }
         },
         removeItem: function(key) {
             try {
@@ -70,25 +90,36 @@ const authForms = document.querySelectorAll('.auth-form');
 
 // State
 let token = safeStorage.getItem('token');
+console.log('[DEBUG] Initial token loaded:', token ? (token.substring(0, 15) + '...') : 'NULL/EMPTY');
 
 // JWT Decoder
 function parseJwt(token) {
+    console.log('[DEBUG] parseJwt called with token:', token ? (token.substring(0, 15) + '...') : 'NULL');
     if (!token) return null;
     try {
         const base64Url = token.split('.')[1];
+        if (!base64Url) {
+            console.log('[DEBUG] Invalid token format - no payload found');
+            return null;
+        }
         const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
         const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
             return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
         }).join(''));
-        return JSON.parse(jsonPayload);
+        const parsed = JSON.parse(jsonPayload);
+        console.log('[DEBUG] Successfully parsed JWT:', parsed);
+        return parsed;
     } catch (e) {
-        console.error('Failed to parse JWT', e);
+        console.error('[DEBUG] Failed to parse JWT:', e);
         return null;
     }
 }
 
 // Initialization
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    // Check and refresh token if needed before updating auth state
+    await refreshTokenIfNeeded();
+    
     updateAuthState(); // Update navigation based on login state
     checkPageGuard();
 
@@ -149,6 +180,74 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// Global token refresh function
+async function refreshTokenIfNeeded() {
+    console.log('[DEBUG] Checking if token refresh needed...');
+    const currentToken = safeStorage.getItem('token');
+    
+    if (!currentToken) {
+        console.log('[DEBUG] No token to refresh');
+        return false;
+    }
+    
+    try {
+        const user = parseJwt(currentToken);
+        if (!user || !user.exp) {
+            console.log('[DEBUG] Invalid token or no expiration');
+            return false;
+        }
+        
+        const now = Math.floor(Date.now() / 1000);
+        const timeUntilExpiry = user.exp - now;
+        
+        // Refresh if token expires in less than 5 minutes
+        if (timeUntilExpiry < 300) {
+            console.log('[DEBUG] Token expires soon, refreshing...');
+            
+            const refreshRes = await fetch(`${API_URL}/auth/refresh-token`, {
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${currentToken}` }
+            });
+            
+            if (refreshRes.ok) {
+                const refreshData = await refreshRes.json();
+                const newToken = refreshData.data?.credentialsToken?.access_token;
+                
+                if (newToken) {
+                    console.log('[DEBUG] Token refreshed successfully');
+                    safeStorage.setItem('token', newToken);
+                    token = newToken;
+                    updateAuthState();
+                    return true;
+                }
+            }
+            
+            console.log('[DEBUG] Token refresh failed');
+            return false;
+        }
+        
+        console.log('[DEBUG] Token still valid, no refresh needed');
+        return true;
+    } catch (error) {
+        console.log('[DEBUG] Error checking token refresh:', error);
+        return false;
+    }
+}
+
+// Enhanced fetch wrapper with automatic token refresh
+async function authenticatedFetch(url, options = {}) {
+    await refreshTokenIfNeeded();
+    
+    const token = safeStorage.getItem('token');
+    const headers = {
+        'Content-Type': 'application/json',
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+        ...options.headers
+    };
+    
+    return fetch(url, { ...options, headers });
+}
+
 document.getElementById('auth-btn')?.addEventListener('click', () => {
     if (token) {
         // Logout
@@ -192,9 +291,15 @@ function handleLogout() {
 // Update auth state on page load
 function updateAuthState() {
     const storedToken = safeStorage.getItem('token');
+    console.log('Current Token:', storedToken); // DEBUG: requested log
     const authButtons = document.getElementById('nav-auth-buttons');
     const logoutButton = document.getElementById('nav-logout-button');
     const navLinksList = document.querySelector('.nav-links');
+    
+    console.log('[DEBUG] updateAuthState called');
+    console.log('[DEBUG] storedToken:', storedToken ? (storedToken.substring(0, 15) + '...') : 'NULL/EMPTY');
+    console.log('[DEBUG] authButtons:', authButtons);
+    console.log('[DEBUG] logoutButton:', logoutButton);
     
     // Auth-only links
     let dashboardLink = document.getElementById('nav-dashboard');
@@ -204,12 +309,22 @@ function updateAuthState() {
     let postJobHeroBtn = document.getElementById('post-job-hero-btn');
 
     if (storedToken) {
+        console.log('[DEBUG] Token found, parsing user data');
         token = storedToken;
         const user = parseJwt(token);
         const role = user?.role;
+        
+        console.log('[DEBUG] Parsed user:', user);
+        console.log('[DEBUG] User role:', role);
 
-        authButtons?.classList.add('hidden');
-        logoutButton?.classList.remove('hidden');
+        if (authButtons) {
+            authButtons.classList.add('hidden');
+            console.log('[DEBUG] Auth buttons hidden');
+        }
+        if (logoutButton) {
+            logoutButton.classList.remove('hidden');
+            console.log('[DEBUG] Logout button shown');
+        }
 
         // Dynamic Injection of "Post a Job" if missing from HTML
         if (!postJobLink && navLinksList) {
@@ -244,9 +359,16 @@ function updateAuthState() {
         postJobLink?.classList.remove('hidden');
         postJobHeroBtn?.classList.remove('hidden');
     } else {
+        console.log('[DEBUG] No token found, showing auth buttons');
         token = null;
-        authButtons?.classList.remove('hidden');
-        logoutButton?.classList.add('hidden');
+        if (authButtons) {
+            authButtons.classList.remove('hidden');
+            console.log('[DEBUG] Auth buttons shown');
+        }
+        if (logoutButton) {
+            logoutButton.classList.add('hidden');
+            console.log('[DEBUG] Logout button hidden');
+        }
         
         // Hide protected links
         dashboardLink?.classList.add('hidden');
@@ -313,9 +435,8 @@ window.deleteCompany = async (companyId, companyName) => {
     }
     
     try {
-        const res = await fetch(`${API_URL}/company/${companyId}`, {
-            method: 'DELETE',
-            headers: { 'Authorization': `Bearer ${token}` }
+        const res = await authenticatedFetch(`${API_URL}/company/${companyId}`, {
+            method: 'DELETE'
         });
         
         if (res.ok) {
@@ -337,9 +458,10 @@ window.deleteJob = async (jobId, jobTitle) => {
     }
     
     try {
+        const currentToken = safeStorage.getItem('token');
         const res = await fetch(`${API_URL}/job/${jobId}`, {
             method: 'DELETE',
-            headers: { 'Authorization': `Bearer ${token}` }
+            headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         
         if (res.ok) {
@@ -359,9 +481,7 @@ async function loadMyCompanies() {
     if (!list) return; // Element doesn't exist on this page
     list.innerHTML = '<div class="loader"></div>';
     try {
-        const res = await fetch(`${API_URL}/company/my`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
+        const res = await authenticatedFetch(`${API_URL}/company/my`);
         const data = await res.json();
         list.innerHTML = '';
         if (data.companies?.length > 0) {
@@ -395,9 +515,7 @@ window.viewCompanyReport = (companyId) => {
 // Fetch company data for report view
 async function fetchCompanyForReport(companyId) {
     try {
-        const res = await fetch(`${API_URL}/company/${companyId}`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
+        const res = await authenticatedFetch(`${API_URL}/company/${companyId}`);
         const data = await res.json();
         console.log('Company data:', data);
         
@@ -447,8 +565,9 @@ async function loadMyJobs() {
     if (!list) return; // Element doesn't exist on this page
     list.innerHTML = '<div class="loader"></div>';
     try {
+        const currentToken = safeStorage.getItem('token');
         const res = await fetch(`${API_URL}/job/my`, {
-            headers: { 'Authorization': `Bearer ${token}` }
+            headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const data = await res.json();
         list.innerHTML = '';
@@ -484,8 +603,9 @@ async function viewApplicants(jobId, jobTitle) {
     list.innerHTML = '<div class="loader"></div>';
 
     try {
+        const currentToken = safeStorage.getItem('token');
         const res = await fetch(`${API_URL}/Application/job/${jobId}/applications`, {
-            headers: { 'Authorization': `Bearer ${token}` }
+            headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const data = await res.json();
 
@@ -535,11 +655,12 @@ async function viewApplicants(jobId, jobTitle) {
 
 async function reviewApplication(appId, decision) {
     try {
+        const currentToken = safeStorage.getItem('token');
         const res = await fetch(`${API_URL}/Application/applications/${appId}/review`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
+                'Authorization': `Bearer ${currentToken}`
             },
             body: JSON.stringify({ decision })
         });
@@ -561,8 +682,9 @@ async function loadMyTasks() {
     tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 2rem;"><div class="loader"></div></td></tr>';
 
     try {
+        const currentToken = safeStorage.getItem('token');
         const res = await fetch(`${API_URL}/task`, {
-            headers: { 'Authorization': `Bearer ${token}` }
+            headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const data = await res.json();
 
@@ -611,11 +733,12 @@ async function loadMyTasks() {
 
 async function updateTaskStatus(taskId, status) {
     try {
+        const currentToken = safeStorage.getItem('token');
         const res = await fetch(`${API_URL}/task/${taskId}`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
+                'Authorization': `Bearer ${currentToken}`
             },
             body: JSON.stringify({ status })
         });
@@ -648,11 +771,12 @@ if (taskForm) {
         };
 
         try {
+            const currentToken = safeStorage.getItem('token');
             const res = await fetch(`${API_URL}/task`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
+                    'Authorization': `Bearer ${currentToken}`
                 },
                 body: JSON.stringify(taskData)
             });
@@ -817,12 +941,8 @@ if (companyForm) {
         };
 
         try {
-            const res = await fetch(`${API_URL}/company/Create`, {
+            const res = await authenticatedFetch(`${API_URL}/company/Create`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
                 body: JSON.stringify(companyData)
             });
             const data = await res.json();
@@ -877,9 +997,8 @@ async function generateAIReport(companyId) {
     reportContent.innerHTML = '<div class="loader"></div><p style="text-align:center; margin-top:10px;">Generating AI analysis...</div>';
 
     try {
-        const res = await fetch(`${API_URL}/ai/company/${companyId}`, {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}` }
+        const res = await authenticatedFetch(`${API_URL}/ai/company/${companyId}`, {
+            method: 'POST'
         });
         const data = await res.json();
         if (res.ok) {
@@ -911,12 +1030,8 @@ if (jobForm) {
         };
 
         try {
-            const res = await fetch(`${API_URL}/job/company/${companyId}/job/create`, {
+            const res = await authenticatedFetch(`${API_URL}/job/company/${companyId}/job/create`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
                 body: JSON.stringify(jobData)
             });
             if (res.ok) {

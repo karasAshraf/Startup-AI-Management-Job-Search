@@ -11,14 +11,25 @@ const router = Router();
 router.post(
   "/Create",
   authentication,
-  authorization([ROLES.USER, ROLES.COMPANYOWNER, ROLES.HR]),
   async (req, res, next) => {
     try {
-      console.log('Creating company for user:', req.user._id);
-      // 1. Create the company
+      console.log('Creating company for user:', req.user._id, '| name:', req.body.name);
+
+      // 1. Check for duplicate company name for this user
+      const existing = await CompanyModel.findOne({
+        name: req.body.name,
+        createdBy: req.user._id
+      });
+      if (existing) {
+        return res.status(409).json({
+          message: `You already have a company named "${req.body.name}". Please choose a different name.`
+        });
+      }
+
+      // 2. Create the company
       const company = await createCompany(req.user._id, req.body);
 
-      // 2. Update user role to OWNER if they are currently a USER
+      // 3. Update user role to OWNER if they are currently a regular USER
       if (req.user.role === ROLES.USER) {
         await UserModel.findByIdAndUpdate(req.user._id, { role: RoleEnum.OWNER });
         console.log('User role updated to OWNER');
@@ -27,6 +38,12 @@ router.post(
       res.status(201).json({ message: "Company created successfully", company });
     } catch (error) {
       console.error('Error creating company:', error);
+      // Handle MongoDB duplicate key error (global unique index)
+      if (error.code === 11000) {
+        return res.status(409).json({
+          message: `A company named "${req.body.name}" already exists. Please choose a different name.`
+        });
+      }
       next(error);
     }
   }
@@ -35,7 +52,6 @@ router.post(
 router.get(
   "/my",
   authentication,
-  authorization([ROLES.COMPANYOWNER, ROLES.HR, ROLES.USER]), // Added USER just in case for demo
   async (req, res, next) => {
     try {
       console.log('Fetching companies for user:', req.user._id, 'Role:', req.user.role);
@@ -52,7 +68,7 @@ router.get(
 router.get(
   "/:companyId",
   authentication,
-  authorization([ROLES.USER, ROLES.COMPANYOWNER, ROLES.HR]),
+  authorization([ROLES.USER, ROLES.COMPANYOWNER, ROLES.HR, ROLES.ADMIN]), // Added ADMIN role
   async (req, res, next) => {
     try {
       console.log('Fetching company by ID:', req.params.companyId);
@@ -73,7 +89,7 @@ router.get(
 router.delete(
   "/:companyId",
   authentication,
-  authorization([ROLES.COMPANYOWNER, ROLES.HR]),
+  authorization([ROLES.COMPANYOWNER, ROLES.HR, ROLES.ADMIN]), // Added ADMIN role
   async (req, res, next) => {
     try {
       console.log('Deleting company:', req.params.companyId);
@@ -84,7 +100,7 @@ router.delete(
       }
       
       // Check if user is authorized to delete this company
-      if (company.createdBy.toString() !== req.user._id.toString() && req.user.role !== ROLES.HR) {
+      if (company.createdBy.toString() !== req.user._id.toString() && req.user.role !== ROLES.ADMIN) {
         return res.status(403).json({ message: "Not authorized to delete this company" });
       }
       
