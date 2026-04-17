@@ -2,6 +2,7 @@
 import { JobApplicationModel } from "../../DB/model/JobApplication.js";
 import { JobModel } from "../../DB/model/Jop.Model.js";
 import { UserModel } from "../../DB/model/User.model.js";
+import { CompanyModel } from "../../DB/model/CompanyModel.js";
 import { sendEmail } from "../../utils/email/sendEmail.js";
 
 const getEmailTemplate = (name, jobTitle, isAccepted) => {
@@ -11,8 +12,8 @@ const getEmailTemplate = (name, jobTitle, isAccepted) => {
   const headerTextAr = isAccepted ? "تم قبول طلبك" : "تحديث بخصوص طلبك";
 
   const mainMessageEn = isAccepted
-    ? `Congratulations! You have been <strong>accepted</strong> for the <strong>${jobTitle}</strong> position.`
-    : `Thank you for your interest in the <strong>${jobTitle}</strong> position. After careful consideration, we have decided to move forward with other candidates at this time.`;
+    ? `Congratulations! Your application for ${jobTitle} has been accepted. We will contact you soon.`
+    : `Thank you for your interest. Unfortunately, we have decided to move forward with other candidates.`;
 
   const mainMessageAr = isAccepted
     ? `تهانينا! يسعدنا إبلاغك بأنه تم <strong>قبولك</strong> في وظيفة <strong>${jobTitle}</strong>.`
@@ -87,27 +88,45 @@ export const applyJobController = async (req, res, next) => {
 
 export const reviewApplicationController = async (req, res, next) => {
   try {
-    const { applicationId } = req.params;
-    const { decision } = req.body; // accepted | rejected
+    const { id } = req.params;
+    const { status } = req.body; // accepted | rejected
 
-    if (!["accepted", "rejected"].includes(decision)) {
-      return res.status(400).json({ message: "Invalid decision" });
+    if (!["accepted", "rejected"].includes(status)) {
+      return res.status(400).json({ message: "Invalid status update" });
     }
 
     const application = await JobApplicationModel
-      .findById(applicationId)
+      .findById(id)
       .populate("user", "email firstName lastName role employerCompany")
-      .populate("job", "title company");
+      .populate("job", "title company createdBy");
 
     if (!application) {
       return res.status(404).json({ message: "Application not found" });
     }
 
-    application.status = decision;
+    // === Strict RBAC: Only company OWNER or the HR who created the job ===
+    if (!application.job) {
+      return res.status(404).json({ message: "Job associated with this application not found (it might have been deleted)." });
+    }
+
+    const company = await CompanyModel.findById(application.job.company);
+    if (!company) {
+      return res.status(404).json({ message: "Company not found" });
+    }
+
+    const userId = req.user._id.toString();
+    const isCompanyOwner = company.createdBy.toString() === userId;
+    const isJobCreator = application.job.createdBy?.toString() === userId;
+
+    if (!isCompanyOwner && !isJobCreator) {
+      return res.status(403).json({ message: "Not authorized — only the company owner or the HR who posted this job can review applications" });
+    }
+
+    application.status = status;
     await application.save();
 
     // Role transition logic for accepted applications
-    if (decision === "accepted") {
+    if (status === "accepted") {
       const user = await UserModel.findById(application.user._id);
       
       // Idempotency check: only update if user is still "user"
@@ -126,7 +145,7 @@ export const reviewApplicationController = async (req, res, next) => {
     }
 
     // 📧 Email content
-    const emailSubject = decision === "accepted" ? "🎉 Application Accepted" : "❌ Regarding your Application";
+    const emailSubject = status === "accepted" ? "🎉 Application Accepted" : "❌ Regarding your Application";
 
     const candidateName = (application.user.firstName && application.user.firstName !== 'undefined')
       ? `${application.user.firstName} ${application.user.lastName !== 'undefined' ? application.user.lastName : ''}`.trim()
@@ -135,11 +154,11 @@ export const reviewApplicationController = async (req, res, next) => {
     await sendEmail({
       to: application.user.email,
       subject: emailSubject,
-      html: getEmailTemplate(candidateName, application.job.title, decision === "accepted"),
+      html: getEmailTemplate(candidateName, application.job.title, status === "accepted"),
     });
 
     return res.json({
-      message: `Application ${decision} successfully`,
+      message: `Application ${status} successfully`,
       data: application,
     });
   } catch (error) {
@@ -157,6 +176,45 @@ export const getJobApplications = async (jobId) => {
   return applications;
 };
 
+export const deleteApplicationController = async (req, res, next) => {
+  try {
+    const { applicationId } = req.params;
+
+    const application = await JobApplicationModel
+      .findById(applicationId)
+      .populate("user", "email firstName lastName")
+      .populate("job", "title");
+
+    if (!application) {
+      return res.status(404).json({ message: "Application not found" });
+    }
+
+    // 📧 Send "Rejection/Closed" email before deletion
+    const candidateName = (application.user.firstName && application.user.firstName !== 'undefined')
+      ? `${application.user.firstName} ${application.user.lastName !== 'undefined' ? application.user.lastName : ''}`.trim()
+      : "Candidate";
+
+    try {
+      await sendEmail({
+        to: application.user.email,
+        subject: "Regarding your Application Update",
+        html: getEmailTemplate(candidateName, application.job.title, false), // false = rejected
+      });
+    } catch (emailErr) {
+      console.error('Failed to send email during deletion:', emailErr);
+      // Continue anyway or handle error? Usually, we continue if the record deletion is the primary goal.
+    }
+
+    await JobApplicationModel.findByIdAndDelete(applicationId);
+
+    return res.json({
+      message: "Application deleted and candidate notified.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getApplicantsController = async (req, res, next) => {
   try {
     const { jobId } = req.params;
@@ -169,3 +227,89 @@ export const getApplicantsController = async (req, res, next) => {
     next(error);
   }
 };
+
+export const applicationActionController = async (req, res, next) => {
+  try {
+    let { applicationId, status } = req.body;
+
+    // 1. Validation: Ensure status is lowercase 'accepted' or 'rejected'
+    if (!status || typeof status !== 'string') {
+        return res.status(400).json({ message: "Status is required" });
+    }
+    
+    status = status.toLowerCase();
+    if (!["accepted", "rejected"].includes(status)) {
+      return res.status(400).json({ message: "Invalid status. Must be 'accepted' or 'rejected'." });
+    }
+
+    if (!applicationId) {
+        return res.status(400).json({ message: "Application ID is required" });
+    }
+
+    // 2. Fetch the application
+    const application = await JobApplicationModel.findById(applicationId)
+      .populate("user", "email firstName")
+      .populate("job", "title");
+
+    if (!application) {
+      return res.status(404).json({ message: "Application not found" });
+    }
+
+    // 3. Status Update: Update MongoDB record status FIRST
+    const oldStatus = application.status;
+    application.status = status;
+    await application.save();
+
+    // 4. Email Trigger: Only if DB update was successful
+    if (!application.job || !application.user) {
+        return res.status(200).json({
+            message: `Application ${status}, but notification email could not be sent because job or candidate data is missing.`,
+            data: application
+        });
+    }
+
+    const jobTitle = application.job.title;
+    const email = application.user.email;
+    const subject = status === "accepted" ? "🎉 Application Accepted" : "Regarding your Application";
+    const emailContent = status === "accepted" 
+        ? `Congratulations! Your application for ${jobTitle} has been accepted.` 
+        : "Thank you for your interest. Unfortunately, we have decided to move forward with other candidates.";
+
+    try {
+        await sendEmail({
+            to: email,
+            subject: subject,
+            text: emailContent,
+            html: `<div style="font-family: Arial, sans-serif; padding: 20px; color: #333; line-height: 1.6; border: 1px solid #eee; border-radius: 10px;">
+                    <h2 style="color: ${status === 'accepted' ? '#10b981' : '#ef233c'};">${subject}</h2>
+                    <p>Hi ${application.user.firstName || 'Candidate'},</p>
+                    <p>${emailContent}</p>
+                    <br/>
+                    <p>Best regards,</p>
+                    <p><strong>StartUp AI Platform</strong></p>
+                  </div>`
+        });
+    } catch (emailError) {
+        console.error("📧 [EMAIL ERROR] Failed to send email:", emailError);
+        
+        // 5. Error Handling: Rollback DB status if email fails
+        application.status = oldStatus;
+        await application.save();
+        
+        return res.status(500).json({ 
+            message: "Failed to send notification email. Status has not been changed.",
+            error: emailError.message 
+        });
+    }
+
+    // 6. Final Handshake: Return success
+    return res.status(200).json({
+      message: `Success! Application has been ${status} and the candidate notified.`,
+      data: application
+    });
+  } catch (error) {
+    console.error("❌ [BACKEND ERROR] Application Action Error:", error);
+    next(error);
+  }
+};
+

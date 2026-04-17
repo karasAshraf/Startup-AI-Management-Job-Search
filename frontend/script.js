@@ -18,11 +18,16 @@ const SafeStorage = (() => {
 
     if (!_useLocal) {
         if (window.location.protocol === 'file:') {
-            console.error('STORAGE WARNING: Running via file://. Login will not persist across pages. Use a local server (http://localhost).');
-            // Throttled alert to avoid annoyance but keep awareness
-            if (!sessionStorage.getItem('alerted_protocol')) {
-                alert('⚠️ STORAGE WARNING: Running via "file://". Session will be lost on page change. Please use a local server.');
-                sessionStorage.setItem('alerted_protocol', 'true');
+            console.warn('[SECURITY] Running via file:// protocol. LocalStorage and SessionStorage may be restricted by the browser.');
+            
+            // Try-catch for sessionStorage as it often throws on file:// in strict browsers
+            try {
+                if (!sessionStorage.getItem('alerted_protocol')) {
+                    console.info('Session persistence is NOT available on file://. Please use http://localhost:3000');
+                    sessionStorage.setItem('alerted_protocol', 'true');
+                }
+            } catch (e) {
+                console.warn('sessionStorage is completely disabled on this origin.');
             }
         }
     }
@@ -120,7 +125,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Check and refresh token if needed before updating auth state
     await refreshTokenIfNeeded();
     
-    updateAuthState(); // Update navigation based on login state
+    updateNavbar(); // Update navigation based on login state
     checkPageGuard();
 
     // Debug: Check server connection
@@ -217,7 +222,7 @@ async function refreshTokenIfNeeded() {
                     console.log('[DEBUG] Token refreshed successfully');
                     safeStorage.setItem('token', newToken);
                     token = newToken;
-                    updateAuthState();
+                    updateNavbar();
                     return true;
                 }
             }
@@ -234,17 +239,14 @@ async function refreshTokenIfNeeded() {
     }
 }
 
-// Enhanced fetch wrapper with automatic token refresh
+// Enhanced fetch wrapper — attaches token header only. NO redirects. Caller handles all status codes.
 async function authenticatedFetch(url, options = {}) {
-    await refreshTokenIfNeeded();
-    
     const token = safeStorage.getItem('token');
     const headers = {
         'Content-Type': 'application/json',
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-        ...options.headers
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        ...options.headers  // caller headers override last, preserving flexibility
     };
-    
     return fetch(url, { ...options, headers });
 }
 
@@ -278,113 +280,98 @@ function showSection(id) {
     }
 }
 
-// Global logout function
-function handleLogout() {
-    token = null;
-    SafeStorage.removeItem('token');
-    document.getElementById('nav-auth-buttons')?.classList.remove('hidden');
-    document.getElementById('nav-logout-button')?.classList.add('hidden');
-    showToast('Logged out successfully', 'success');
-    window.location.href = 'login.html';
-}
 
 // Update auth state on page load
-function updateAuthState() {
+/**
+ * updateNavbar: Standardizes the navigation bar based on the user's role.
+ * Glass-morphism design with active-link indicators.
+ */
+function updateNavbar() {
     const storedToken = safeStorage.getItem('token');
-    console.log('Current Token:', storedToken); // DEBUG: requested log
+    const navLinksList = document.querySelector('.nav-links');
     const authButtons = document.getElementById('nav-auth-buttons');
     const logoutButton = document.getElementById('nav-logout-button');
-    const navLinksList = document.querySelector('.nav-links');
     
-    console.log('[DEBUG] updateAuthState called');
-    console.log('[DEBUG] storedToken:', storedToken ? (storedToken.substring(0, 15) + '...') : 'NULL/EMPTY');
-    console.log('[DEBUG] authButtons:', authButtons);
-    console.log('[DEBUG] logoutButton:', logoutButton);
-    
-    // Auth-only links
-    let dashboardLink = document.getElementById('nav-dashboard');
-    let projectsLink = document.getElementById('nav-projects');
-    let createCompanyLink = document.getElementById('nav-create-company');
-    let postJobLink = document.getElementById('nav-post-job');
-    let postJobHeroBtn = document.getElementById('post-job-hero-btn');
+    if (!navLinksList) return;
 
+    // 1. Determine local state
+    const user = storedToken ? parseJwt(storedToken) : null;
+    const role = user?.role?.toLowerCase() || 'guest';
+    const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+
+    // 2. Define Links per Role
+    const roleLinks = {
+        'admin': [
+            { text: 'Dashboard', href: 'dashboard.html' },
+            { text: 'All Companies', href: 'services.html' },
+            { text: 'All Jobs', href: 'jobs.html' },
+            { text: 'Projects', href: 'projects.html' }
+        ],
+        'owner': [
+            { text: 'Dashboard', href: 'dashboard.html' },
+            { text: 'Build Company', href: 'create-company.html' },
+            { text: 'Post a Job', href: 'create-job.html' },
+            { text: 'Projects', href: 'projects.html' }
+        ],
+        'hr': [
+            { text: 'Dashboard', href: 'dashboard.html' },
+            { text: 'My Jobs', href: 'jobs.html' },
+            { text: 'Projects', href: 'projects.html' }
+        ],
+        'guest': [
+            { text: 'Home', href: 'index.html' },
+            { text: 'Services', href: 'services.html' },
+            { text: 'Pricing', href: 'pricing.html' },
+            { text: 'Find Jobs', href: 'jobs.html' }
+        ],
+        'user': [
+            { text: 'Home', href: 'index.html' },
+            { text: 'Find Jobs', href: 'jobs.html' },
+            { text: 'Dashboard', href: 'dashboard.html' },
+            { text: 'Projects', href: 'projects.html' }
+        ]
+    };
+
+    // Get links for the role, default to guest if role not recognized
+    const links = roleLinks[role] || roleLinks['guest'];
+
+    // 3. Clear and Inject Links
+    navLinksList.innerHTML = '';
+    links.forEach(link => {
+        const li = document.createElement('li');
+        const isActive = currentPage === link.href;
+        if (isActive) li.classList.add('nav-active');
+        
+        li.innerHTML = `<a href="${link.href}">${link.text}</a>`;
+        navLinksList.appendChild(li);
+    });
+
+    // 4. Handle Auth Buttons
     if (storedToken) {
-        console.log('[DEBUG] Token found, parsing user data');
-        token = storedToken;
-        const user = parseJwt(token);
-        const role = user?.role;
-        
-        console.log('[DEBUG] Parsed user:', user);
-        console.log('[DEBUG] User role:', role);
-
-        if (authButtons) {
-            authButtons.classList.add('hidden');
-            console.log('[DEBUG] Auth buttons hidden');
-        }
-        if (logoutButton) {
-            logoutButton.classList.remove('hidden');
-            console.log('[DEBUG] Logout button shown');
-        }
-
-        // Dynamic Injection of "Post a Job" if missing from HTML
-        if (!postJobLink && navLinksList) {
-            // Try to find insertion point after "Find Jobs"
-            let findJobsNode = document.getElementById('nav-jobs');
-            if (!findJobsNode) {
-                const allLinks = navLinksList.querySelectorAll('a');
-                for (const a of allLinks) {
-                    if (a.textContent.trim().toLowerCase() === 'find jobs') {
-                        findJobsNode = a.parentElement;
-                        break;
-                    }
-                }
-            }
-
-            const li = document.createElement('li');
-            li.id = 'nav-post-job';
-            li.innerHTML = '<a href="create-job.html">Post a Job</a>';
-            
-            if (findJobsNode && findJobsNode.nextElementSibling) {
-                navLinksList.insertBefore(li, findJobsNode.nextElementSibling);
-            } else {
-                navLinksList.appendChild(li);
-            }
-            postJobLink = li;
-        }
-
-        // Show protected links
-        dashboardLink?.classList.remove('hidden');
-        createCompanyLink?.classList.remove('hidden');
-        projectsLink?.classList.remove('hidden');
-        postJobLink?.classList.remove('hidden');
-        postJobHeroBtn?.classList.remove('hidden');
+        authButtons?.classList.add('hidden');
+        logoutButton?.classList.remove('hidden');
     } else {
-        console.log('[DEBUG] No token found, showing auth buttons');
-        token = null;
-        if (authButtons) {
-            authButtons.classList.remove('hidden');
-            console.log('[DEBUG] Auth buttons shown');
-        }
-        if (logoutButton) {
-            logoutButton.classList.add('hidden');
-            console.log('[DEBUG] Logout button hidden');
-        }
-        
-        // Hide protected links
-        dashboardLink?.classList.add('hidden');
-        projectsLink?.classList.add('hidden');
-        createCompanyLink?.classList.add('hidden');
-        postJobLink?.classList.add('hidden');
-        postJobHeroBtn?.classList.add('hidden');
+        authButtons?.classList.remove('hidden');
+        logoutButton?.classList.add('hidden');
     }
+
+    console.log(`[NAVBAR] Updated for role: ${role} | Active: ${currentPage}`);
+}
+
+// Global handleLogout refinement
+function handleLogout() {
+    safeStorage.removeItem('token');
+    updateNavbar();
+    showToast('Logged out successfully', 'success');
+    setTimeout(() => window.location.href = 'login.html', 800);
 }
 
 // Page Guard
 function checkPageGuard() {
     // All these pages require LOGIN
     const authRequiredPages = ['dashboard.html', 'create-company.html', 'projects.html', 'create-job.html'];
-    // These pages require PRO PLAN
-    const proPlanRequiredPages = ['dashboard.html', 'projects.html', 'create-job.html'];
+    // These pages require PRO PLAN (or Admin/Owner role)
+    const proPlanRequiredPages = ['dashboard.html', 'projects.html', 'create-job.html', 'create-company.html'];
     
     const currentPage = window.location.pathname.split('/').pop();
     
@@ -402,8 +389,9 @@ function checkPageGuard() {
 
         // Plan Check for specific pages
         if (proPlanRequiredPages.includes(currentPage)) {
-            if (plan === 'free' && role !== 'admin') {
-                console.warn('[Guard] Pro plan required. Redirecting to pricing.');
+            // ADMIN and OWNER roles bypass plan restrictions entirely
+            if (plan === 'free' && role !== 'admin' && role !== 'owner') {
+                console.warn('[Guard] Pro plan required for this page. Role:', role, '. Redirecting to pricing.');
                 window.location.href = 'pricing.html?upgrade=true';
             }
         }
@@ -599,12 +587,13 @@ async function viewApplicants(jobId, jobTitle) {
     const list = document.getElementById('applicants-list');
     const displayTitle = (jobTitle && jobTitle !== 'undefined' && jobTitle !== 'undefined undefined') ? jobTitle : 'Job';
     document.getElementById('dash-job-title-applicants').textContent = `Applicants for ${displayTitle}`;
+    console.log(`[Applicants] Fetching for jobId: ${jobId} (${displayTitle})`);
     section.classList.remove('hidden');
     list.innerHTML = '<div class="loader"></div>';
 
     try {
         const currentToken = safeStorage.getItem('token');
-        const res = await fetch(`${API_URL}/Application/job/${jobId}/applications`, {
+        const res = await fetch(`${API_URL}/Application/job/${jobId}/applications?t=${Date.now()}`, {
             headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         const data = await res.json();
@@ -612,18 +601,23 @@ async function viewApplicants(jobId, jobTitle) {
         list.innerHTML = '';
         if (res.ok && data.data?.length > 0) {
             data.data.forEach(app => {
-                const user = app.user || {};
+                const user = app.user;
+                if (!user || (typeof user === 'string')) {
+                    console.warn(`[Applicants] Skipping orphaned application ${app._id} (User missing or not populated)`);
+                    return;
+                }
+
                 let name = 'Candidate';
                 if (user.firstName && user.lastName && user.firstName !== 'undefined' && user.lastName !== 'undefined') {
                     name = `${user.firstName} ${user.lastName}`;
                 } else if (user.username && user.username !== 'undefined' && user.username !== 'undefined undefined') {
                     name = user.username;
                 } else {
-                    name = 'Candidate Name';
+                    name = `Candidate #${app._id.substring(app._id.length - 4)}`;
                 }
 
                 list.innerHTML += `
-                    <div class="applicant-card">
+                    <div class="applicant-card" data-app-id="${app._id}">
                         <div class="ai-header">
                             <div>
                                 <h4>${name}</h4>
@@ -631,7 +625,7 @@ async function viewApplicants(jobId, jobTitle) {
                                     <i class="fa-solid fa-brain"></i> Skills: ${user.skills || '-'}
                                 </p>
                             </div>
-                            <span class="badge" style="background:${app.status === 'accepted' ? 'var(--success)' : (app.status === 'rejected' ? '#ef233c' : 'rgba(255,255,255,0.1)')}; color:white">${app.status.charAt(0).toUpperCase() + app.status.slice(1)}</span>
+                            <span class="badge status-badge" style="background:${app.status === 'accepted' ? 'var(--success)' : (app.status === 'rejected' ? '#ef233c' : 'rgba(255,255,255,0.1)')}; color:white">${app.status.charAt(0).toUpperCase() + app.status.slice(1)}</span>
                         </div>
                         <div class="applicant-details-grid" style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.8rem;">
                             <p><strong><i class="fa-regular fa-envelope"></i></strong> ${user.email || 'N/A'}</p>
@@ -643,6 +637,7 @@ async function viewApplicants(jobId, jobTitle) {
                         <div class="applicant-actions ${app.status !== 'pending' ? 'hidden' : ''}">
                             <button onclick="reviewApplication('${app._id}', 'accepted')" class="action-btn accept-btn">Accept</button>
                             <button onclick="reviewApplication('${app._id}', 'rejected')" class="action-btn reject-btn">Reject</button>
+                            <button onclick="deleteApplication('${app._id}', '${jobId}', '${jobTitle}')" class="action-btn reject-btn" style="background:#4b4b4b;">Delete</button>
                         </div>
                     </div>
                 `;
@@ -650,25 +645,76 @@ async function viewApplicants(jobId, jobTitle) {
         } else {
             list.innerHTML = `<p>No applicants yet</p>`;
         }
-    } catch (err) { list.innerHTML = 'Server error'; }
+    } catch (err) { 
+        console.error('[Applicants] Fetch Error:', err);
+        list.innerHTML = `<p style="color:var(--error)">Server error: Failed to fetch applicants. Ensure the backend is running at ${API_URL}</p>`; 
+    }
 }
 
 async function reviewApplication(appId, decision) {
     try {
         const currentToken = safeStorage.getItem('token');
-        const res = await fetch(`${API_URL}/Application/applications/${appId}/review`, {
-            method: 'PATCH',
+        if (!currentToken) {
+            showToast('Authentication required. Please login.', 'error');
+            return;
+        }
+
+        const res = await fetch(`${API_URL}/Application/jobs/application-action`, {
+            method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${currentToken}`
             },
-            body: JSON.stringify({ decision })
+            body: JSON.stringify({ applicationId: appId, status: decision })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            // Success handshake
+            showToast(data.message || `Application ${decision} successfully!`, 'success');
+
+            // === Dynamic UI Update — no page refresh ===
+            const card = document.querySelector(`.applicant-card[data-app-id="${appId}"]`);
+            if (card) {
+                // Hide action buttons
+                const actions = card.querySelector('.applicant-actions');
+                if (actions) actions.classList.add('hidden');
+
+                // Update status badge
+                const badge = card.querySelector('.status-badge');
+                if (badge) {
+                    badge.textContent = decision.charAt(0).toUpperCase() + decision.slice(1);
+                    badge.style.background = decision.toLowerCase() === 'accepted' ? '#10b981' : '#ef233c';
+                }
+            }
+        } else {
+            // Specific backend error (e.g., SMTP failure)
+            console.error('[BACKEND ERROR]:', data);
+            showToast(data.message || 'Operation failed', 'error');
+        }
+    } catch (err) {
+        console.error('[NETWORK/CONN ERROR]:', err);
+        showToast('Connection error. Please try again.', 'error');
+    }
+}
+
+async function deleteApplication(appId, jobId, jobTitle) {
+    if (!confirm('Are you sure you want to delete this application? A rejection email will be sent to the candidate.')) return;
+    
+    try {
+        const currentToken = safeStorage.getItem('token');
+        const res = await fetch(`${API_URL}/Application/applications/${appId}`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${currentToken}`
+            }
         });
         const data = await res.json();
         if (res.ok) {
-            showToast(`Application ${decision}!`, 'success');
-            loadDashboard();
-            document.getElementById('applicants-detail-section').classList.add('hidden');
+            showToast('Application deleted and candidate notified!', 'success');
+            // Re-load the specific applicants list to show the change
+            viewApplicants(jobId, jobTitle);
         } else {
             showToast(data.message || 'Server error', 'error');
         }
@@ -754,20 +800,44 @@ async function updateTaskStatus(taskId, status) {
     }
 }
 
+// ✅ SAFE helper — logs exactly which ID is missing
+function getVal(id) {
+    const el = document.getElementById(id);
+    if (!el) {
+        console.error(`[NULL ELEMENT] No element found with id="${id}" — check your HTML`);
+        return '';
+    }
+    return el.value.trim();
+}
+
 const taskForm = document.getElementById('task-form');
 if (taskForm) {
-    taskForm.addEventListener('submit', async (e) => {
+    taskForm.addEventListener('submit', async function(e) {
         e.preventDefault();
-        const btn = e.target.querySelector('button');
+        
+        // Use the safe helper to get all values
+        const employeeName = getVal('employeeName');
+        const employeeEmail = getVal('employeeEmail');
+        const projectName = getVal('projectName');
+        const taskName = getVal('taskName');
+        const expectedDuration = getVal('expectedDuration');
+
+        // Basic guard check
+        if (!employeeName || !employeeEmail || !projectName || !taskName || !expectedDuration) {
+            showToast('Please fill in all fields.', 'error');
+            return;
+        }
+
+        const btn = document.getElementById('task-submit-btn') || e.target.querySelector('button');
         btn.disabled = true;
-        btn.textContent = 'Assigning...';
+        btn.innerText = 'Assigning...';
 
         const taskData = {
-            employeeName: document.getElementById('task-emp-name').value,
-            employeeEmail: document.getElementById('task-emp-email').value,
-            projectName: document.getElementById('task-project').value,
-            taskName: document.getElementById('task-name').value,
-            expectedDuration: document.getElementById('task-duration').value
+            employeeName,
+            employeeEmail,
+            projectName,
+            taskName,
+            expectedDuration
         };
 
         try {
@@ -780,18 +850,21 @@ if (taskForm) {
                 },
                 body: JSON.stringify(taskData)
             });
+
             if (res.ok) {
-                showToast('Task assigned successfully');
-                e.target.reset();
-                loadMyTasks();
+                showToast('Task assigned successfully & email sent!', 'success');
+                this.reset();
+                if (typeof loadMyTasks === 'function') loadMyTasks();
             } else {
                 const data = await res.json();
                 showToast(data.message || 'Server error', 'error');
             }
-        } catch (err) { showToast('Connection Error', 'error'); }
-        finally {
+        } catch (err) {
+            console.error('[Task Assignment Error]', err);
+            showToast('Connection Error', 'error');
+        } finally {
             btn.disabled = false;
-            btn.textContent = 'Assign';
+            btn.innerText = 'Assign & Send Email';
         }
     });
 }
@@ -1227,7 +1300,7 @@ if (resetPasswordForm) {
 function handleLogout() {
     token = null;
     SafeStorage.removeItem('token');
-    updateAuthState();
+    updateNavbar();
     showToast('Logged out successfully', 'success');
     window.location.href = 'login.html';
 }

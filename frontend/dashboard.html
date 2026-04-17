@@ -189,16 +189,10 @@
 
     <!-- ===== Navbar ===== -->
     <nav class="navbar">
-        <div class="logo">🚀 StartUp AI</div>
+        <div class="logo">🚀 StartUp <span style="color: var(--primary-2);">AI</span></div>
 
         <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="services.html">Services</a></li>
-            <li><a href="pricing.html">Pricing</a></li>
-            <li id="nav-create-company"><a href="create-company.html">Build Company</a></li>
-            <li id="nav-jobs"><a href="jobs.html">Find Jobs</a></li>
-            <li id="nav-dashboard"><a href="dashboard.html">Dashboard</a></li>
-            <li id="nav-projects"><a href="projects.html">Projects</a></li>
+            <!-- Dynamically populated by script.js -->
         </ul>
 
         <div class="nav-buttons" id="nav-auth-buttons">
@@ -208,6 +202,10 @@
         <div class="nav-buttons hidden" id="nav-logout-button">
             <button class="btn-signup" onclick="handleLogout()">Logout</button>
         </div>
+
+        <button id="mobile-menu-btn" style="background: none; border: none; color: white; display: none;">
+            <i class="fa-solid fa-bars"></i>
+        </button>
     </nav>
 
     <!-- ===== Page Header ===== -->
@@ -234,10 +232,22 @@
                 </div>
             </div>
         </div>
+
+        <!-- Applicants Detail Section (Initially Hidden) -->
+        <div id="applicants-detail-section" class="dashboard-card hidden" style="margin-top: 40px; border-color: var(--primary);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                <h3 id="dash-job-title-applicants" style="margin-bottom: 0;">Applicants</h3>
+                <button onclick="document.getElementById('applicants-detail-section').classList.add('hidden')" 
+                        style="background: none; border: none; color: white; cursor: pointer; font-size: 1.2rem;">&times;</button>
+            </div>
+            <div class="dash-list" id="applicants-list">
+                <!-- Applicants will be loaded here dynamically -->
+                <div class="empty-state">Select a job to view applicants</div>
+            </div>
+        </div>
     </section>
 
     <!-- ===== Main Script ===== -->
-    <script src="script.js"></script>
     <script src="script.js"></script>
 
 </body>

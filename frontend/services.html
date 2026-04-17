@@ -174,16 +174,10 @@
 
     <!-- ===== Navbar ===== -->
     <nav class="navbar">
-        <div class="logo">🚀 StartUp AI</div>
+        <div class="logo">🚀 StartUp <span style="color: var(--primary-2);">AI</span></div>
 
         <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="services.html">Services</a></li>
-            <li><a href="pricing.html">Pricing</a></li>
-            <li><a href="create-company.html">Build Company</a></li>
-            <li><a href="jobs.html">Find Jobs</a></li>
-            <li><a href="dashboard.html">Dashboard</a></li>
-            <li><a href="projects.html">Projects</a></li>
+            <!-- Dynamically populated by script.js -->
         </ul>
 
         <div class="nav-buttons" id="nav-auth-buttons">
@@ -193,6 +187,10 @@
         <div class="nav-buttons hidden" id="nav-logout-button">
             <button class="btn-signup" onclick="handleLogout()">Logout</button>
         </div>
+
+        <button id="mobile-menu-btn" style="background: none; border: none; color: white; display: none;">
+            <i class="fa-solid fa-bars"></i>
+        </button>
     </nav>
 
     <!-- ===== Page Header ===== -->
@@ -222,7 +220,7 @@
                 <ul>
                     <li>Step-by-Step Tracking</li>
                     <li>Team Synchronization</li>
-                    <li>hiProgress Reports</li>
+                    <li>Progress Reports</li>
                 </ul>
             </div>
 
@@ -241,32 +239,6 @@
 
     <!-- ===== Main Script ===== -->
     <script src="script.js"></script>
-    <script>
-        // Global logout function
-        function handleLogout() {
-            token = null;
-            safeStorage.removeItem('token');
-            document.getElementById('nav-auth-buttons').classList.remove('hidden');
-            document.getElementById('nav-logout-button').classList.add('hidden');
-            showToast('Logged out successfully', 'success');
-            window.location.href = 'login.html';
-        }
-
-        // Update auth state on page load
-        function updateAuthState() {
-            const token = safeStorage.getItem('token');
-            if (token) {
-                document.getElementById('nav-auth-buttons').classList.add('hidden');
-                document.getElementById('nav-logout-button').classList.remove('hidden');
-            } else {
-                document.getElementById('nav-auth-buttons').classList.remove('hidden');
-                document.getElementById('nav-logout-button').classList.add('hidden');
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            updateAuthState();
-        });
-    </script>
-
 </body>
+
+</html>

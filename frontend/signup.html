@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Startup AI - Sign Up</title>
+    <link rel="stylesheet" href="style.css">
 
     <style>
         /* ===== Global ===== */
@@ -179,22 +180,23 @@
 
     <!-- ===== Navbar ===== -->
     <nav class="navbar">
-        <div class="logo">🚀 StartUp AI</div>
+        <div class="logo">🚀 StartUp <span style="color: var(--primary-2);">AI</span></div>
 
         <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="services.html">Services</a></li>
-            <li><a href="pricing.html">Pricing</a></li>
-            <li><a href="create-company.html">Build Company</a></li>
-            <li><a href="jobs.html">Find Jobs</a></li>
-            <li><a href="dashboard.html">Dashboard</a></li>
-            <li><a href="projects.html">Projects</a></li>
+            <!-- Dynamically populated by script.js -->
         </ul>
 
-        <div class="nav-buttons">
+        <div class="nav-buttons" id="nav-auth-buttons">
             <button class="btn-login" onclick="window.location.href='login.html'">Login</button>
             <button class="btn-signup" onclick="window.location.href='signup.html'">Sign Up</button>
         </div>
+        <div class="nav-buttons hidden" id="nav-logout-button">
+            <button class="btn-signup" onclick="handleLogout()">Logout</button>
+        </div>
+
+        <button id="mobile-menu-btn" style="background: none; border: none; color: white; display: none;">
+            <i class="fa-solid fa-bars"></i>
+        </button>
     </nav>
 
 

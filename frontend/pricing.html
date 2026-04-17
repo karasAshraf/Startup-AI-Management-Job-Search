@@ -6,6 +6,7 @@
     <title>Pricing | StartUp AI</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script>
         tailwind.config = {
@@ -40,29 +41,25 @@
 </head>
 <body class="font-sans">
 
-    <!-- Navbar -->
-    <nav class="flex items-center justify-between px-8 py-4 w-full flex-wrap">
-        <div class="text-xl font-bold logo">🚀 StartUp AI</div>
-        
-        <ul class="hidden md:flex gap-8 text-sm opacity-80 nav-links">
-            <li><a href="index.html" class="hover:text-secondary transition-colors">Home</a></li>
-            <li><a href="services.html" class="hover:text-secondary transition-colors">Services</a></li>
-            <li><a href="pricing.html" class="hover:text-secondary transition-colors">Pricing</a></li>
-            <li id="nav-create-company"><a href="create-company.html" class="hover:text-secondary transition-colors">Build Company</a></li>
-            <li id="nav-jobs"><a href="jobs.html" class="hover:text-secondary transition-colors">Find Jobs</a></li>
-            <li id="nav-dashboard"><a href="dashboard.html" class="hover:text-secondary transition-colors">Dashboard</a></li>
-            <li id="nav-projects"><a href="projects.html" class="hover:text-secondary transition-colors">Projects</a></li>
+    <!-- ===== Navbar ===== -->
+    <nav class="navbar">
+        <div class="logo">🚀 StartUp <span style="color: var(--primary-2);">AI</span></div>
+
+        <ul class="nav-links">
+            <!-- Dynamically populated by script.js -->
         </ul>
 
-        <div class="flex gap-4">
-            <div id="nav-auth-buttons" class="flex gap-3">
-                <button onclick="window.location.href='login.html'" class="bg-primary text-white px-5 py-2 rounded-full text-sm hover:opacity-90 transition-opacity">Login</button>
-                <button onclick="window.location.href='signup.html'" class="bg-black text-white px-5 py-2 rounded-full text-sm hover:opacity-90 transition-opacity">Sign Up</button>
-            </div>
-            <div id="nav-logout-button" class="hidden">
-                <button onclick="handleLogout()" class="bg-black text-white px-5 py-2 rounded-full text-sm hover:opacity-90 transition-opacity">Logout</button>
-            </div>
+        <div class="nav-buttons" id="nav-auth-buttons">
+            <button class="btn-login" onclick="window.location.href='login.html'">Login</button>
+            <button class="btn-signup" onclick="window.location.href='signup.html'">Sign Up</button>
         </div>
+        <div class="nav-buttons hidden" id="nav-logout-button">
+            <button class="btn-signup" onclick="handleLogout()">Logout</button>
+        </div>
+
+        <button id="mobile-menu-btn" style="background: none; border: none; color: white; display: none;">
+            <i class="fa-solid fa-bars"></i>
+        </button>
     </nav>
 
     <!-- Page Header -->
@@ -125,11 +122,6 @@
     <script src="script.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // Update auth state (defined in script.js)
-            if (typeof updateAuthState === 'function') {
-                updateAuthState();
-            }
-
             // Check for redirect message
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.has('upgrade')) {
@@ -137,9 +129,7 @@
                 const textEl = document.getElementById('upgrade-msg-text');
                 if (msgEl && textEl) {
                     msgEl.classList.remove('hidden');
-                    if (typeof t === 'function') {
-                        textEl.textContent = 'Upgrade required to access this feature';
-                    }
+                    textEl.textContent = 'Upgrade required to access this feature';
                 }
             }
         });

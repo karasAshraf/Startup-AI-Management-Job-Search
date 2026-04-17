@@ -38,7 +38,11 @@ const CompanySchema = new Schema({
     
     // تقرير الذكاء الاصطناعي
     aiReport: { type: String }, // تخزين تحليل الذكاء الاصطناعي
-}, { timestamps: true }); // إضافة حقول createdAt و updatedAt تلقائيًا
+}, { timestamps: true });
+
+// ✅ Compound unique index: same user cannot have two companies with the same name.
+//    Different users CAN share the same company name.
+CompanySchema.index({ name: 1, createdBy: 1 }, { unique: true });
 
 // تصدير نموذج الشركة
 export const CompanyModel = models.Company || model("Company", CompanySchema);

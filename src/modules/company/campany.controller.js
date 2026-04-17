@@ -13,35 +13,48 @@ router.post(
   authentication,
   async (req, res, next) => {
     try {
-      console.log('Creating company for user:', req.user._id, '| name:', req.body.name);
+      const { name, industry, description, website, initialCapital, capital } = req.body;
+      const trimmedName = (name || '').trim();
 
-      // 1. Check for duplicate company name for this user
+      console.log('[Company] Creating for user:', req.user._id, '| name:', trimmedName);
+
+      if (!trimmedName || !description) {
+        return res.status(400).json({ message: 'Company name and description are required.' });
+      }
+
+      // ✅ Case-insensitive, per-user duplicate check
       const existing = await CompanyModel.findOne({
-        name: req.body.name,
+        name: { $regex: new RegExp(`^${trimmedName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
         createdBy: req.user._id
       });
       if (existing) {
         return res.status(409).json({
-          message: `You already have a company named "${req.body.name}". Please choose a different name.`
+          message: `You already have a company named "${trimmedName}". Please choose a different name.`
         });
       }
 
-      // 2. Create the company
-      const company = await createCompany(req.user._id, req.body);
+      // ✅ Create with sanitized data — capital always as Number
+      const company = await createCompany(req.user._id, {
+        name: trimmedName,
+        industry: (industry || '').trim(),
+        description: (description || '').trim(),
+        website: (website || '').trim(),
+        initialCapital: parseFloat(initialCapital || capital) || 0
+      });
 
-      // 3. Update user role to OWNER if they are currently a regular USER
+      // Promote user to OWNER role if they are a regular user
       if (req.user.role === ROLES.USER) {
         await UserModel.findByIdAndUpdate(req.user._id, { role: RoleEnum.OWNER });
-        console.log('User role updated to OWNER');
+        console.log('[Company] User role promoted to OWNER');
       }
 
-      res.status(201).json({ message: "Company created successfully", company });
+      res.status(201).json({ message: 'Company created successfully', company });
     } catch (error) {
-      console.error('Error creating company:', error);
-      // Handle MongoDB duplicate key error (global unique index)
+      console.error('[Company] Create error:', error.message);
+      // MongoDB compound index violation fallback
       if (error.code === 11000) {
         return res.status(409).json({
-          message: `A company named "${req.body.name}" already exists. Please choose a different name.`
+          message: `You already have a company with this name. Please choose a different name.`
         });
       }
       next(error);

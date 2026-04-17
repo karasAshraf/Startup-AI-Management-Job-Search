@@ -209,16 +209,10 @@
 
     <!-- ===== Navbar ===== -->
     <nav class="navbar">
-        <div class="logo">🚀 StartUp AI</div>
+        <div class="logo">🚀 StartUp <span style="color: var(--primary-2);">AI</span></div>
 
         <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="services.html">Services</a></li>
-            <li><a href="pricing.html">Pricing</a></li>
-            <li id="nav-create-company"><a href="create-company.html">Build Company</a></li>
-            <li id="nav-jobs"><a href="jobs.html">Find Jobs</a></li>
-            <li id="nav-dashboard"><a href="dashboard.html">Dashboard</a></li>
-            <li id="nav-projects"><a href="projects.html">Projects</a></li>
+            <!-- Dynamically populated by script.js -->
         </ul>
 
         <div class="nav-buttons" id="nav-auth-buttons">
@@ -228,6 +222,10 @@
         <div class="nav-buttons hidden" id="nav-logout-button">
             <button class="btn-signup" onclick="handleLogout()">Logout</button>
         </div>
+
+        <button id="mobile-menu-btn" style="background: none; border: none; color: white; display: none;">
+            <i class="fa-solid fa-bars"></i>
+        </button>
     </nav>
 
     <!-- ===== Main Content ===== -->
@@ -283,42 +281,37 @@
     <!-- ===== Main Script ===== -->
     <script src="script.js"></script>
     <script>
-        // Note: handleLogout and updateAuthState are now defined in script.js
+        // Note: handleLogout and updateNavbar are now defined in script.js
         // Company report loading is handled by script.js on DOMContentLoaded
         
         // API_URL is already defined in script.js
         
         document.getElementById('create-company-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            
-            // Correctly retrieve token from safeStorage
+
             const token = safeStorage.getItem('token');
-            console.log('[DEBUG] Final Token retrieved from safeStorage for Fetch:', token ? (token.substring(0, 15) + '...') : 'NULL/EMPTY');
-            
             if (!token) {
-                console.error('[CRITICAL] No token found in safeStorage. Redirecting to login.');
-                alert('Please login first');
+                showToast('Please login first', 'error');
                 window.location.href = 'login.html';
                 return;
             }
-            
-            const name = document.getElementById('company-name').value;
+
+            const name = document.getElementById('company-name').value.trim();
             const industry = document.getElementById('company-industry').value;
             const initialCapital = document.getElementById('company-capital').value;
-            const description = document.getElementById('company-description').value;
-            
+            const description = document.getElementById('company-description').value.trim();
+
             if (!name || !description) {
-                alert('Please fill in company name and description');
+                showToast('Please fill in company name and description', 'error');
                 return;
             }
-            
+
             const btn = document.getElementById('submit-btn');
             btn.disabled = true;
-            btn.innerText = 'Creating Company & Generating AI Report...';
-            
+            btn.innerText = 'Creating Company...';
+
             try {
-                // Step 1: Create the company
-                // Use authenticated fetch for automatic token refresh
+                // ── Step 1: Create the company ──────────────────────────────
                 const res = await authenticatedFetch(`${API_URL}/company/Create`, {
                     method: 'POST',
                     body: JSON.stringify({
@@ -326,96 +319,90 @@
                         industry,
                         description,
                         website: '',
-                        capital: parseFloat(initialCapital) || 0
+                        initialCapital: parseFloat(initialCapital) || 0
                     })
                 });
-                
-                // Handle 409 Conflict - duplicate company name
+
+                // 🔴 409 — Duplicate company name — show message, stay on page
                 if (res.status === 409) {
-                    const errData = await res.json();
-                    showToast(errData.message || 'A company with this name already exists. Please choose a different name.', 'error');
+                    const errData = await res.json().catch(() => ({}));
+                    showToast(errData.message || '⚠️ A company with this name already exists. Please choose a different name.', 'error');
                     btn.disabled = false;
                     btn.innerText = 'Create Company 🚀';
                     return;
                 }
 
-                // Handle 401 - session expired
+                // 🔴 401 — Session expired
                 if (res.status === 401) {
                     showToast('Session expired. Please login again.', 'error');
                     safeStorage.removeItem('token');
                     setTimeout(() => window.location.href = 'login.html', 2000);
                     return;
                 }
-                
+
+                // 🔴 Other non-OK errors (400, 500, etc.)
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    showToast(errData.message || `Server error (${res.status}). Please try again.`, 'error');
+                    btn.disabled = false;
+                    btn.innerText = 'Create Company 🚀';
+                    return;
+                }
+
+                // ── ✅ Success ───────────────────────────────────────────────
                 const data = await res.json();
-                
-                if (res.ok && data.company) {
-                    // Role Promotion Fix (Task 5 / Phase 1 Update)
-                    showToast('Company created! Please log in again to unlock Owner features.', 'success');
-                    
-                    // Silent Token Refresh (Phase 1 Logic - using the new /refresh-token endpoint)
-                    const refreshRes = await fetch(`${API_URL}/auth/refresh-token`, {
-                        method: 'GET',
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    if (refreshRes.ok) {
-                        const refreshData = await refreshRes.json();
-                        const newToken = refreshData.data?.credentialsToken?.access_token;
-                        if (newToken) {
-                            safeStorage.setItem('token', newToken);
-                            updateAuthState(); // Update UI with new role
-                        } else {
-                            setTimeout(() => handleLogout(), 2500);
-                            return;
+
+                if (data.company) {
+                    showToast('Company created! Generating AI report...', 'success');
+
+                    // Silent token refresh to pick up new 'owner' role — safe failure
+                    try {
+                        const refreshRes = await fetch(`${API_URL}/auth/refresh-token`, {
+                            method: 'GET',
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        if (refreshRes.ok) {
+                            const refreshData = await refreshRes.json();
+                            const newToken = refreshData.data?.credentialsToken?.access_token;
+                            if (newToken) {
+                                safeStorage.setItem('token', newToken);
+                                updateNavbar();
+                            }
                         }
-                    } else {
-                        // Fallback to Logout if refresh fails (as per original Task 5 instruction)
-                        setTimeout(() => handleLogout(), 2500);
-                        return;
+                        // ✅ If refresh fails — do NOT logout, just continue
+                    } catch (refreshErr) {
+                        console.warn('[Auth] Token refresh failed silently:', refreshErr.message);
                     }
 
-                    // Step 2: Generate AI report
+                    // ── Step 2: Generate AI report ───────────────────────────
                     btn.innerText = 'Analyzing with AI...';
-                    
-                    console.log('Calling AI for company:', data.company._id);
-                    
                     try {
-                    // Use authenticated fetch for AI call too
-                    const aiRes = await authenticatedFetch(`${API_URL}/ai/company/${data.company._id}`, {
-                        method: 'POST'
-                    });
-                        
-                        console.log('AI Response status:', aiRes.status);
-                        const aiData = await aiRes.json();
-                        console.log('AI Data received:', aiData.message);
-                        
+                        const aiRes = await authenticatedFetch(`${API_URL}/ai/company/${data.company._id}`, {
+                            method: 'POST'
+                        });
+                        const aiData = await aiRes.json().catch(() => ({}));
+
                         if (aiRes.ok) {
-                            // Hide form, show AI report
                             document.getElementById('create-company-form').classList.add('hidden');
                             document.getElementById('ai-report-section').classList.remove('hidden');
-                            
-                            // Display AI report
                             const reportContent = document.getElementById('ai-report-content');
-                            reportContent.innerHTML = `<pre style="white-space: pre-wrap; font-family: inherit; background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px;">${aiData.aiReport}</pre>`;
-                            
-                            // Re-enable button
-                            btn.disabled = false;
+                            reportContent.innerHTML = `<pre style="white-space:pre-wrap;font-family:inherit;background:rgba(255,255,255,0.05);padding:20px;border-radius:10px;">${aiData.aiReport || 'Report generated.'}</pre>`;
                         } else {
-                            alert('Company created but AI analysis failed: ' + (aiData.message || 'Unknown error'));
-                            window.location.href = 'dashboard.html';
+                            showToast('Company created! AI analysis unavailable right now.', 'warning');
+                            setTimeout(() => window.location.href = 'dashboard.html', 2000);
                         }
                     } catch (aiErr) {
-                        console.error('AI Fetch Error:', aiErr);
-                        alert('Failed to get AI analysis. Company was created successfully.');
-                        window.location.href = 'dashboard.html';
+                        showToast('Company created! AI analysis unavailable right now.', 'warning');
+                        setTimeout(() => window.location.href = 'dashboard.html', 2000);
                     }
                 } else {
-                    alert(data.message || 'Failed to create company');
-                    btn.disabled = false;
+                    showToast(data.message || 'Failed to create company', 'error');
                 }
+
             } catch (err) {
-                console.error('Error:', err);
-                alert('Connection error. Please try again.');
+                // Only real network errors reach here (server down, no internet)
+                console.error('[Network Error]', err);
+                showToast('Network error. Is the server running at http://localhost:5000?', 'error');
             } finally {
                 btn.disabled = false;
                 btn.innerText = 'Create Company 🚀';

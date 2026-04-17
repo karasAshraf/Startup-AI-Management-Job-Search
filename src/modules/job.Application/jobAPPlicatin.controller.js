@@ -3,8 +3,16 @@ import { Router } from "express";
 import { authentication } from "../../middleware/authecation.middleware.js";
 import { authorization } from "../../middleware/authorization.js";
 import { ROLES } from "../../utils/roles.js"; // أو المكان اللي مخزن فيه الـ ROLES
-import { applyJobController, reviewApplicationController, getApplicantsController } from "./jobAPPlicationservice.js"
+import { applyJobController, reviewApplicationController, getApplicantsController, applicationActionController } from "./jobAPPlicationservice.js"
 const router = Router();
+
+
+router.post(
+  "/jobs/application-action",
+  authentication,
+  authorization([ROLES.HR, ROLES.COMPANYOWNER]),
+  applicationActionController
+);
 
 
 router.post(
@@ -16,7 +24,7 @@ router.post(
 
 
 router.patch(
-  "/applications/:applicationId/review",
+  "/applications/:id/review",
   authentication,
   authorization([ROLES.HR, ROLES.COMPANYOWNER]),
   reviewApplicationController
@@ -28,6 +36,18 @@ router.get(
   authentication,
   authorization([ROLES.HR, ROLES.COMPANYOWNER, ROLES.USER]),
   getApplicantsController
+);
+
+router.delete(
+  "/applications/:applicationId",
+  authentication,
+  authorization([ROLES.HR, ROLES.COMPANYOWNER]),
+  async (req, res, next) => {
+    try {
+      const { deleteApplicationController } = await import("./jobAPPlicationservice.js");
+      await deleteApplicationController(req, res, next);
+    } catch (err) { next(err); }
+  }
 );
 
 

@@ -257,7 +257,7 @@ class Authentication {
             // التحقق من وجود المستخدم
             if (!user) {
                 authLogger.warn('Login failed: User not found', { email });
-                throw new NotFountExpcation("In_vaild login data");
+                throw new BedReqExpation("Invalid email or password");
             }
             
             // التحقق من تأكيد البريد الإلكتروني
@@ -291,7 +291,7 @@ class Authentication {
             // التحقق من كلمة المرور
             if (password !== user.password) {
                 authLogger.warn('Login failed: Invalid password', { email });
-                throw new NotFountExpcation("password Not matching");
+                throw new BedReqExpation("Invalid email or password");
             }
             
             // إنشاء توكن الدخول

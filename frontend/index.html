@@ -213,16 +213,10 @@
 
     <!-- ===== Navbar ===== -->
     <nav class="navbar">
-        <div class="logo">🚀 StartUp AI</div>
+        <div class="logo">🚀 StartUp <span style="color: var(--primary-2);">AI</span></div>
 
         <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="services.html">Services</a></li>
-            <li><a href="pricing.html">Pricing</a></li>
-            <li id="nav-create-company"><a href="create-company.html">Build Company</a></li>
-            <li id="nav-jobs"><a href="jobs.html">Find Jobs</a></li>
-            <li id="nav-dashboard"><a href="dashboard.html">Dashboard</a></li>
-            <li id="nav-projects"><a href="projects.html">Projects</a></li>
+            <!-- Dynamically populated by script.js -->
         </ul>
 
         <div class="nav-buttons" id="nav-auth-buttons">
@@ -232,6 +226,10 @@
         <div class="nav-buttons hidden" id="nav-logout-button">
             <button class="btn-signup" onclick="handleLogout()">Logout</button>
         </div>
+
+        <button id="mobile-menu-btn" style="background: none; border: none; color: white; display: none;">
+            <i class="fa-solid fa-bars"></i>
+        </button>
     </nav>
 
     <!-- ===== Hero Section ===== -->

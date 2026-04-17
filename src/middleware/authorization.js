@@ -9,16 +9,17 @@ export const authorization = (roles) => {
             console.log('[AUTH DEBUG] Authorization check - User role:', req.user?.role);
             console.log('[AUTH DEBUG] Authorization check - Allowed roles:', roles);
             
-            // التحقق من وجود دور المستخدم في قائمة الأدوار المسموحة
-            if (!roles.includes(req.user.role)) {
-                console.log('[AUTH DEBUG] Authorization FAILED - Role not in allowed list');
-                return res.status(403).json({ message: "Not authorized" }); // غير مصرح له
+            // ✅ FIX: Admin and Owner bypass specific role checks for full access
+            if (req.user.role === 'admin' || req.user.role === 'owner' || roles.includes(req.user.role)) {
+                console.log('[AUTH DEBUG] Authorization SUCCESS');
+                return next();
             }
-            console.log('[AUTH DEBUG] Authorization SUCCESS');
-            next(); // الانتقال للخطوة التالية
+
+            console.log('[AUTH DEBUG] Authorization FAILED - Role not authorized');
+            return res.status(403).json({ message: "Not authorized" });
         } catch (error) {
             console.log('[AUTH DEBUG] Authorization error:', error);
-            next(error); // تمرير الخطأ لمعالجته
+            next(error);
         }
     };
 };
